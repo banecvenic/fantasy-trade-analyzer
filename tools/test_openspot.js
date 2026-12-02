@@ -22,7 +22,22 @@ const test = (name, fn) => { fn(); n++; console.log(`ok  ${name}`); };
 // availFactor (čista funkcija) + seasonOut + projAvail
 const availSrc = src.slice(src.indexOf('const availFactor ='), src.indexOf('\n', src.indexOf('const availFactor =')));
 const projSrc = grab('const seasonOut =', '/** Procena plasmana posle trejda');
-const mk = (injRet, dur) => new Function('state', 'durability', 'noSeasonGames', 'VALUE', `${availSrc}\n${projSrc}\nreturn { seasonOut, projAvail, availFactor };`)({ injRet }, () => dur, p => !!p.noGames, { NO_GAMES_DISC: 0.7 });
+const mk = (injRet, dur, left = 62) => new Function('state', 'durability', 'noSeasonGames', 'VALUE', 'PROJ_STAT_ID', 'gamesLeft', 'CONFIG', `${availSrc}\n${projSrc}\nreturn { seasonOut, projAvail, availFactor };`)({ injRet }, () => dur, p => !!p.noGames, { NO_GAMES_DISC: 0.7, MISS_RISK: 0.17 }, 'P', () => left, { PREV_SEASON_GAMES: 82 });
+const near = (a, b, eps = 0.005) => assert.ok(Math.abs(a - b) < eps, `${a} != ${b}`);
+
+test('dostupnost: projekcija 60/82, propustio 20 od 20 -> oko 70%, ne 0 (jedna povreda ne znači ceo ostatak sezone)', () => {
+  near(mk({}, { gp: 0, n: 20 }).projAvail({ id: 1, stats: { P: { GP: 60 } } }), 60 / 82 * (1 - 0.17 * 20 / 82));
+});
+
+test('dostupnost: projekcija 82/82, kratka povreda (10 propuštenih) -> skoro sve utakmice', () => {
+  near(mk({}, { gp: 10, n: 20 }).projAvail({ id: 1, stats: { P: { GP: 82 } } }), 1 - 0.17 * 10 / 82);
+});
+
+test('dostupnost: duža povreda (više utakmica do povratka) = veći rizik; igra više od projekcije = sezona', () => {
+  const M = mk({}, { gp: 2, n: 19 }, 63), p = { id: 1, stats: { P: { GP: 55 } } };
+  assert.ok(M.projAvail(p, 20) < M.projAvail(p, 2));
+  near(mk({}, { gp: 19, n: 19 }).projAvail({ id: 1, stats: { P: { GP: 60 } } }), 1);
+});
 
 test('procena: igrač koji je OUT se broji po tome koliko inače igra (nije nula)', () => {
   const M = mk({}, { gp: 13, n: 17 });
@@ -46,8 +61,8 @@ test('procena: van do kraja sezone samo kad ESPN kaže outForSeason (4. polje = 
 
 test('procena koristi iste igrače kao tabela: otpuštanja, slobodno mesto i dostupnost bez statusa', () => {
   const body = fnBody('rankProjection');
-  assert.ok(!body.includes('playerAvail('), 'procena ne sme da koristi playerAvail (OUT = 0)');
-  for (const s of ['projAvail(', 'seasonOut(', "slotPlan('my')", "freeFill('my')", 'sp.drops', 'sp.laterDrops', 'permIds', 'tempIds', 'permRepl', 'replLineNow()'])
+  assert.ok(!body.includes('playerAvail('), 'procena ne sme da koristi playerAvail (OUT = 0)'); // availT: povređen od povratka
+  for (const s of ['TB.availT(', 'seasonOut(', "slotPlan('my')", "freeFill('my')", 'sp.drops', 'sp.laterDrops', 'permIds', 'tempIds', 'permRepl', 'replLineNow()'])
     assert.ok(body.includes(s), `procena treba da koristi ${s}`);
 });
 

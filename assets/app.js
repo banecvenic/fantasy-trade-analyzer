@@ -609,6 +609,9 @@ const VALUE = {
   // igrač bez utakmica ove sezone (potpisao kasnije, vratio se posle povrede): vrednost iz ESPN projekcije, pa iz prošle sezone,
   // a umesto dostupnosti iz utakmica (koja bi bila 0) množi se ovim popustom za neizvesnu ulogu. Kad počne da igra, sezona preuzima.
   NO_GAMES_DISC: 0.7,
+  // dostupnost (projAvail): projekcija se umanjuje za ovaj deo udela propuštenih utakmica u sezoni
+  // (projekcija 60/82, propustio 20: 73% -> 70%; projekcija 82/82, propustio 10: 100% -> 98%)
+  MISS_RISK: 0.17,
 };
 /** Utakmice po periodu za mešavinu (blendWeights) i odigrani minuti u kratkim periodima (FA.SHORT_MIN_K) */
 const periodGp = p => { const s = k => statOf(p, k); return { proj: s('proj') ? 1 : 0, season: s('season')?.GP || 0, l15: s('l15')?.GP || 0, l7: s('l7')?.GP || 0, min: { l15: (s('l15')?.GP || 0) * (s('l15')?.MIN || 0), l7: (s('l7')?.GP || 0) * (s('l7')?.MIN || 0) } }; };
@@ -2885,7 +2888,7 @@ const EN = {
   'Jak si u {s}, slab u {w}.': 'Strong in {s}, weak in {w}.',
   'Jak si u {s}.': 'Strong in {s}.',
   'Slab si u {w}.': 'Weak in {w}.',
-  'Mesto od {n} timova na kraju sezone: svi timovi idu istim tempom, a tvom timu se dodaje razlika iz trejda za preostale utakmice. Gleda se koliko igrač inače propušta utakmica, a ne trenutni status (OUT, DTD), i ne računa se samo igrač van do kraja sezone.': 'Rank among {n} teams at season end: all teams keep the same pace, and your team gets the trade difference for the remaining games. It counts how many games a player usually misses, not current status (OUT, DTD), and only a player out for the season is left out.',
+  'Mesto od {n} timova na kraju sezone: svi timovi idu istim tempom, a tvom timu se dodaje razlika iz trejda za preostale utakmice. Za svakog igrača se procenjuje koliko će utakmica odigrati: koliko inače igra (ove sezone i ESPN projekcija), a povređeni od datuma povratka, uz manji rizik od nove povrede. Igrač van do kraja sezone se ne računa. Procena, ne garancija.': 'Rank among {n} teams at season end: all teams keep the same pace, and your team gets the trade difference for the remaining games. For each player, games are estimated from how often he usually plays (this season and the ESPN projection), injured players from their return date, with some risk of a new injury. A player out for the season is left out. An estimate, not a guarantee.',
   '{name} je {a}': '{name} is {a}',
   'Poeni za celu sezonu: ti si {a}. od {m}{o}': 'Season points for: you rank {a} of {m}{o}',
   ', {name} je {b}.': ', {name} ranks {b}.',
@@ -5200,15 +5203,22 @@ function seasonFactor() {
     Status iz platforme lige (Sleeper status sa rostera), inače ESPN. */
 function playerAvail(p, lg = currentLeague()) {
   const out = playerStatus(p, lg).g === 'OUT';
-  if (!out && noSeasonGames(p)) return VALUE.NO_GAMES_DISC; // bez utakmica ove sezone: popust umesto 0
-  const d = durability(p);
-  return availFactor(d?.gp ?? 0, d?.n ?? 0, out);
+  return out ? 0 : projAvail(p);
 }
 /** Van do kraja sezone: samo kad izvor to eksplicitno kaže (ESPN injuryDetails.outForSeason). Sleeper i Fantrax nemaju takav podatak,
     a tekst vesti se ne koristi za ovo. */
 const seasonOut = p => !!(p && Array.isArray(state.injRet?.[p.id]) && state.injRet[p.id][3]);
-/** Dostupnost za procenu plasmana: koliko utakmica igrač inače odigra (trajnost), bez trenutnog statusa (OUT, DTD se ne gledaju) */
-const projAvail = p => { if (noSeasonGames(p)) return VALUE.NO_GAMES_DISC; const d = durability(p); return availFactor(d?.gp ?? 0, d?.n ?? 0, false); };
+/** Dostupnost do kraja sezone, bez trenutnog statusa (OUT, DTD se ne gledaju): koliko utakmica igrač inače odigra.
+    Ove sezone (odigrao / mogao), ali ne manje od ESPN projekcije (GP / utakmica u sezoni) umanjene za rizik od nove povrede:
+    što je više utakmica propustio ove sezone (out = još utakmica do povratka), to je rizik veći. Jedna povreda ne znači da neće igrati do kraja.
+    Procena, ne garancija. */
+const projAvail = (p, out = 0) => {
+  if (noSeasonGames(p)) return VALUE.NO_GAMES_DISC;
+  const d = durability(p), s = availFactor(d?.gp ?? 0, d?.n ?? 0, false), pg = p.stats?.[PROJ_STAT_ID]?.GP;
+  if (!d || !(pg > 0)) return s;
+  const T = d.n + (gamesLeft(p.tid) ?? 0) || CONFIG.PREV_SEASON_GAMES, miss = Math.max(0, d.n - d.gp) + out;
+  return Math.max(s, Math.min(1, pg / T) * (1 - VALUE.MISS_RISK * Math.min(1, miss / T)));
+};
 /** Procena plasmana posle trejda: [{ key, c, before, after }] (+ gone: imena igrača van do kraja sezone) ili null (nema uvoza, rasporeda ili trejda).
     Isti igrači kao u tabeli kategorija: Daješ + koga izbacujem, Dobijaš + slobodno mesto po izboru (realna zamena, izabran igrač ili ništa). */
 function rankProjection(lg = currentLeague()) {
@@ -5223,7 +5233,7 @@ function rankProjection(lg = currentLeague()) {
     if (!p) return null;
     if (seasonOut(p)) { if ((giveIds().includes(id) || getIds().includes(id)) && !gone.includes(p.name)) gone.push(p.name); return null; }
     const line = playerLine(p), g = gamesLeft(p.tid);
-    return line && g ? { line, g, a: projAvail(p) * share, rv: TB.real(p) ?? 0 } : null;
+    return line && g ? { line, g, a: TB.availT(p) * share, rv: TB.real(p) ?? 0 } : null; // kao u motoru: koliko inače igra, povređen od povratka
   };
   const sp = slotPlan('my'), ff = freeFill('my');
   const act = (lg.roster?.players || []).filter(x => !x.ir).map(x => x.id), out = new Set([...giveIds(), ...sp.drops]);
@@ -5381,7 +5391,7 @@ function leagueAIText() {
     lines.push(`\n${L('Lideri lige po kategorijama (zbir cele sezone)', 'League leaders by category (season totals)')}:`);
     lines.push(...ctx.leaders.map(x => `${x.c.label}: ${x.teams.map(tm => `${tm.name}${tag(tm)}`).join(', ')} (${totalTxt(x.c, x.v)})${me && x.teams.includes(me) ? '' : me ? L(`; ja ${totalTxt(x.c, ctx.val(me, x.c))}`, `; me ${totalTxt(x.c, ctx.val(me, x.c))}`) : ''}`));
     const proj = rankProjection();
-    if (proj) lines.push(`\n${L('Procena mog plasmana posle trejda (preostale utakmice, ostali timovi isti; trenutni status igrača se ne gleda, samo koliko inače igra)', 'Estimated rank after the trade (remaining games, other teams unchanged; current player status is not used, only how often he usually plays)')}: ${proj.map(x => `${x.c.label} ${x.before}→${x.after}`).join(', ')}${proj.gone?.length ? `. ${goneTxt(proj.gone)}` : ''}`);
+    if (proj) lines.push(`\n${L('Procena mog plasmana posle trejda (preostale utakmice, ostali timovi isti; igrači koliko inače igraju, povređeni od povratka)', 'Estimated rank after the trade (remaining games, other teams unchanged; players by how often they usually play, injured ones from their return)')}: ${proj.map(x => `${x.c.label} ${x.before}→${x.after}`).join(', ')}${proj.gone?.length ? `. ${goneTxt(proj.gone)}` : ''}`);
   }
   return lines.join('\n');
 }
@@ -6482,7 +6492,7 @@ function renderCompare(totals, cmp) {
       <button type="button" data-action="cmp-view" data-v="cats" aria-pressed="${!rank}">${t('Poređenje kategorija')}</button>
       <button type="button" data-action="cmp-view" data-v="rank" aria-pressed="${rank}">${t('Procena plasmana')}</button></div>` : '';
   el.innerHTML = rank
-    ? `<div class="section-t cmp-head"><span>${t('Procena plasmana u ligi posle trejda')} <span class="i" data-tip="${esc(`${t('Mesto od {n} timova na kraju sezone: svi timovi idu istim tempom, a tvom timu se dodaje razlika iz trejda za preostale utakmice. Gleda se koliko igrač inače propušta utakmica, a ne trenutni status (OUT, DTD), i ne računa se samo igrač van do kraja sezone.', { n: currentLeague().import.teams.filter(x => x.vals).length })}${FMT_ACTIVE.scoringType !== 'roto' ? ` ${t('U H2H ligi ovo je samo informativno.')}` : ''}`)}">ⓘ</span></span>${seg}</div>${rankProjHTML(proj)}`
+    ? `<div class="section-t cmp-head"><span>${t('Procena plasmana u ligi posle trejda')} <span class="i" data-tip="${esc(`${t('Mesto od {n} timova na kraju sezone: svi timovi idu istim tempom, a tvom timu se dodaje razlika iz trejda za preostale utakmice. Za svakog igrača se procenjuje koliko će utakmica odigrati: koliko inače igra (ove sezone i ESPN projekcija), a povređeni od datuma povratka, uz manji rizik od nove povrede. Igrač van do kraja sezone se ne računa. Procena, ne garancija.', { n: currentLeague().import.teams.filter(x => x.vals).length })}${FMT_ACTIVE.scoringType !== 'roto' ? ` ${t('U H2H ligi ovo je samo informativno.')}` : ''}`)}">ⓘ</span></span>${seg}</div>${rankProjHTML(proj)}`
     : `<div class="section-t cmp-head"><span>${t('Poređenje kategorija')} <span class="i" data-tip="${esc(t('Zeleno je strana koja ima više u toj kategoriji (za TO manje). Klik na kategoriju je isključuje (punt).'))}">ⓘ</span> <span class="hint">· ${t('klik na kategoriju = punt')}</span></span>${seg}</div>
     <div class="card"><div class="tscroll"><table class="cmp"><thead><tr><th>${t('Kat.')}</th>${SIDES.map(sd => `<th style="color:${sd.color}">${sd.name}</th>`).join('')}<th title="${esc(t('Dobijaš − Daješ, iz tvoje perspektive'))}">${t('Razlika')}</th></tr></thead>
     <tbody>${rows}</tbody></table></div></div>`;
@@ -6842,6 +6852,7 @@ const RT = {
   out: { sr: ['{name} je trenutno van stroja ({st}).', '{name} trenutno ne igra ({st}).'], en: ['{name} is currently out ({st}).', '{name} is not playing right now ({st}).'] },
   irCan: { sr: ['Može na IR mesto.'], en: ['He can go to an IR spot.'] },
   irFull: { sr: ['IR mesta su ti puna ({a}/{b}), zauzima aktivno mesto.'], en: ['Your IR spots are full ({a}/{b}), so he takes an active spot.'] },
+  availNote: { sr: ['Napomena: procena je da odigra oko {pct}% preostalih utakmica (oko {g} od {n}), bez garancije.'], en: ['Note: the estimate is about {pct}% of the remaining games (about {g} of {n}), no guarantee.'] },
   outStats: { sr: ['Brojke su iz utakmica koje je odigrao, sada ne donosi ništa.'], en: ['His numbers come from games he played, right now he adds nothing.'] },
   missed: {
     sr: ['{name} nije igrao poslednjih {n} utakmica tima.', '{name} je propustio {n} utakmica tima zaredom.'],
@@ -6991,6 +7002,8 @@ function reportItems(side, totals, cmp) {
   const perTxt = per => rt(per === 'l15' ? 'perL15' : 'perSeason');
   const topBy = (list, fn) => list.filter(f => !isOut(f.p)).sort((a, b) => fn(b) - fn(a))[0];
   const gpOf = f => (f.dur && !f.dur.approx && f.dur.n >= 5 ? f.dur.pct : null);
+  // napomena uz povređenog ili igrača koji je propuštao: koliko preostalih utakmica verovatno odigra (isto kao motor i procena plasmana)
+  const availNote = f => { const g = gamesLeft(f.p.tid); if (!g) return ''; const a = lg ? tfBase(lg).availT(f.p) : projAvail(f.p); return ' ' + rt('availNote', { pct: Math.round(a * 100), g: Math.round(a * g), n: g }); };
   const sendTopMin = topBy(send, f => f.minS ?? 0), recvTopMin = topBy(recv, f => f.minS ?? 0);
   const sendTopGp = topBy(send.filter(f => gpOf(f) != null), gpOf), recvTopGp = topBy(recv.filter(f => gpOf(f) != null), gpOf);
   // ---- plusevi: igrači koji dolaze ----
@@ -7015,9 +7028,9 @@ function reportItems(side, totals, cmp) {
   for (const f of send) {
     const nm = esc(f.p.name), s = seed + f.p.id;
     const why = isOut(f.p) ? statusLabel(f.p) : f.flags[0] ? (LANG === 'en' ? f.flags[0].f.en : f.flags[0].f.sr) : f.missed >= REPORT.MISSED ? rt('missedShort', { n: f.missed }) : null;
-    if (why) add(pluses, 3, rt(K('giveUnsure'), { name: nm, why: esc(why) }, s), ['future'], f.flags[0] ? { tip: newsTipHTML(f.flags[0].n) } : {});
+    if (why) add(pluses, 3, rt(K('giveUnsure'), { name: nm, why: esc(why) }, s) + (isOut(f.p) ? availNote(f) : ''), ['future'], f.flags[0] ? { tip: newsTipHTML(f.flags[0].n) } : {});
     else if (f.minDelta < -REPORT.MIN_RISE) add(pluses, 3, rt(K('giveMinDown'), { name: nm, a: minTxt(f.minS), b: minTxt(f.minR) }, s), ['future']);
-    else if (f.dur && !f.dur.approx && f.dur.pct < REPORT.GP_BAD && f.dur.n >= 5) add(pluses, 3, rt(K('giveLowGp'), { name: nm, gp: f.dur.gp, n: f.dur.n }, s), ['gp']);
+    else if (f.dur && !f.dur.approx && f.dur.pct < REPORT.GP_BAD && f.dur.n >= 5) add(pluses, 3, rt(K('giveLowGp'), { name: nm, gp: f.dur.gp, n: f.dur.n }, s) + availNote(f), ['gp']);
   }
   // ---- poeni: razlika FPts po utakmici i dva najveća izvora (liga na poene nema kategorije) ----
   if (isPointsFmt()) {
@@ -7083,9 +7096,9 @@ function reportItems(side, totals, cmp) {
         txt += ' ' + (r && r.players.length && irCount(r) >= ROSTER.IR ? rt('irFull', { a: irCount(r), b: ROSTER.IR }) : rt('irCan'));
       }
       if (['season', 'l30'].includes(state.period)) txt += ' ' + rt('outStats');
-      add(risks, 1, txt, ['now']);
+      add(risks, 1, txt + availNote(f), ['now']);
     }
-    if (f.missed != null && f.missed >= REPORT.MISSED) add(risks, 2, rt('missed', { name: nm, n: f.missed }, s), ['gp']);
+    if (f.missed != null && f.missed >= REPORT.MISSED) add(risks, 2, rt('missed', { name: nm, n: f.missed }, s) + (isOut(f.p) ? '' : availNote(f)), ['gp']);
     if (f.minDelta < -REPORT.MIN_RISE && !isOut(f.p)) add(risks, 2.5, rt('minDown', { name: nm, a: minTxt(f.minS), b: minTxt(f.minR) }, s), ['future']);
     if (f.flags.length) {
       const facts = f.flags.map(x => (LANG === 'en' ? x.f.en : x.f.sr));
@@ -10520,9 +10533,9 @@ function tfBase(lg = currentLeague()) {
   };
   const datesLeft = tid => { const g = state.schedule?.[tid], done = gamesDone(tid); return g && done != null ? g.slice(done).map(x => x.date) : []; };
   const fracOf = p => { const inj = injOfP(p); return inj ? tfInjFrac(inj, datesLeft(p.tid)) : 1; };
-  // dostupnost do kraja sezone: zdrav = kao do sada; povređen = trajnost × udeo utakmica posle povratka (umesto 0)
-  // bez utakmica ove sezone (zdrav ili povređen): popust VALUE.NO_GAMES_DISC umesto trajnosti iz utakmica (koja bi bila 0)
-  const availT = p => { if (!injOfP(p)) return playerAvail(p, lg); const d = durability(p); return (noSeasonGames(p) ? VALUE.NO_GAMES_DISC : availFactor(d?.gp ?? 0, d?.n ?? 0, false)) * fracOf(p); };
+  // dostupnost do kraja sezone (projAvail): zdrav = koliko inače igra; povređen = to × udeo utakmica posle povratka (umesto 0),
+  // a utakmice do povratka se broje kao propuštene (duža povreda = veći rizik)
+  const availT = p => { if (!injOfP(p)) return playerAvail(p, lg); const f = fracOf(p); return projAvail(p, Math.round((1 - f) * datesLeft(p.tid).length)) * f; };
   // uloga raste (zajednička osnova): skok minuta u 7 ili 15 dana, ili saigrač na istoj poziciji sa velikom minutažom OUT bar 2 nedelje
   const RO = TF.ROLE, outMates = new Map();
   for (const q of state.players) {
@@ -10660,7 +10673,7 @@ function tfBase(lg = currentLeague()) {
   /** Uloga igrača koga dobijam: ok = dovoljno minuta ili uloga raste; rising = razlog rasta ili null */
   const roleOf = p => { const l = rawLine(p), rising = risingOf(p), min = +(l?.MIN || 0);
     return { ok: min >= RO.MIN || !!rising, rising, min }; };
-  tfBaseCache = { key, lg, pts, LV, vcats, keys, ki, cats, gpOf, lineOf, roleOf, risingOf, teamSd, cardOf, vecOf, genRaw, pool, dropBar, dropBarV, market, ros, real, ownOf, verdictOf, bandPs, replVec, replV, fa, faPts: faPts?.length ? faPts : null, faAll, slot, replLine, synced, injOfP, fracOf, lineupN, share, lineupW, lineupIds, lineupLine, lineupSum };
+  tfBaseCache = { key, lg, pts, LV, vcats, keys, ki, cats, gpOf, lineOf, roleOf, risingOf, teamSd, cardOf, vecOf, genRaw, pool, dropBar, dropBarV, market, ros, real, ownOf, verdictOf, bandPs, replVec, replV, fa, faPts: faPts?.length ? faPts : null, faAll, slot, replLine, synced, injOfP, fracOf, availT, lineupN, share, lineupW, lineupIds, lineupLine, lineupSum };
   return tfBaseCache;
 }
 /** Linija pomnožena udelom (zbirovi i pogođeni / pokušaji; procenti se računaju iz zbira) */
@@ -11558,7 +11571,7 @@ function ttModel(lg, B, ui) {
     const logs = state.gameLogs.get(p.id);
     const stable = logs ? ttStable(logs.slice(-10).map(g => g.line?.MIN)) : null;
     // 9. izdržljivost
-    const d = durability(p), fragile = d ? ttFragile(d.gp, d.n) : null;
+    const d = durability(p), fragile = d ? ttFragile(projAvail(p), 1) : null; // dostupnost (projekcija i propuštene utakmice), ne samo udeo ove sezone
     // 10. blizina u kategoriji (liga): do sledećeg tima iznad mene malo
     let close = null, closeCats = [];
     if (!solo && !pts && strong.length) {
