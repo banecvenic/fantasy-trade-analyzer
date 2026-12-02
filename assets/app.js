@@ -2101,11 +2101,9 @@ const EN = {
   "Već je na tvom rosteru: {list}": "Already on your roster: {list}",
   "Klik: punt": "Click: punt",
   "Poređenje kategorija": "Category comparison",
-  "Premala razlika da utiče na tim": "Too small to affect your team",
   "Dobijaš kat.": "Cats gained",
   "Računato na formu, sezonu i projekciju. U analizi biraš period.": "Based on form, season and projection. In the analyzer you pick the period.",
   "Gubiš kat.": "Cats lost",
-  "Zeleno i crveno su kategorije koje trejd stvarno menja u tvom timu. Sivo sa ≈ znači da je razlika između igrača premala da bi se osetila na nivou celog tima, pa se broji kao nerešeno.": "Green and red are categories this trade actually changes for your team. Grey with ≈ means the difference between the players is too small to matter for your whole team, so it counts as a tie.",
   "klik na kategoriju = punt": "click a category = punt",
   "Kat.": "Cat.",
   "Razlika": "Difference",
@@ -2880,6 +2878,7 @@ const EN = {
   // Uvezena liga: podešavanja i kontekst cele lige
   'na {n}. mestu ({r})': 'in place {n} ({r})',
   'Liga: ti si {a}': 'League: you are {a}',
+  'Zeleno je strana koja ima više u toj kategoriji (za TO manje). Klik na kategoriju je isključuje (punt).': 'Green is the side with more in that category (fewer for TO). Click a category to punt it.',
   'Ti si {a}': 'You are {a}',
   '{n}. ({r})': '#{n} ({r})',
   '{n}.': '#{n}',
@@ -4098,32 +4097,15 @@ function compare(totals) {
   for (const cat of CATS) {
     const marks = totals.map(() => '');
     if (isPunt(cat)) { res.cats[cat.key] = { marks, winner: null, runnerUp: null, margin: null, punted: true }; continue; }
-    // FG%/FT% sa unetim rosterom: ako se procenat mog tima skoro ne menja, kategorija je nerešena
-    const td = cat.type === 'pct' ? myTeamDelta(cat) : null;
-    if (td != null && Math.abs(td) < teamTieOf(cat)) { res.cats[cat.key] = { marks, winner: null, runnerUp: null, margin: null, teamTie: true }; res.ties++; continue; }
-    // sa unetim rosterom procenat ide onoj strani za koju se procenat mog tima menja (kao kartica u Pronađi trejd)
-    if (td != null && active.length === 2) {
-      const winner = (cat.lowerIsBetter ? td < 0 : td > 0) ? GET : GIVE, other = winner === GET ? GIVE : GET;
-      marks[winner] = 'win'; marks[other] = 'lose'; res.score[winner]++;
-      const a = totals[GET].vals[cat.key], b = totals[GIVE].vals[cat.key];
-      res.cats[cat.key] = { marks, winner, runnerUp: other, margin: a != null && b != null ? Math.abs(a - b) : Math.abs(td) };
-      continue;
-    }
-    // Kad se ne računa uticaj na moj tim: FG%/FT% sa oznakom "mali obim" skoro ne utiče na tim, pa je nerešeno
-    if (td == null && lowVolume(cat, totals)) { res.cats[cat.key] = { marks, winner: null, runnerUp: null, margin: null, lowVolTie: true }; res.ties++; continue; }
     const entries = active.map(i => ({ i, v: totals[i].vals[cat.key] })).filter(en => en.v != null);
     let winner = null, margin = null, runnerUp = null;
     if (entries.length >= 2) {
-      // porede se nezaokružene vrednosti, ali iste prikazane brojke (npr. 1.9 i 1.9) su nerešeno
+      // čisto brojanje zbirova iz reda Ukupno: ko ima više (TO: manje) dobija kategoriju; nerešeno samo kad su prikazane vrednosti iste
       entries.sort((a, b) => (cat.lowerIsBetter ? a.v - b.v : b.v - a.v));
       const kBest = cmpKey(cat, entries[0].v), kWorst = cmpKey(cat, entries[entries.length - 1].v);
-      // dve strane: i razlika koja se prikazuje kao 0 (tabela "=") je nerešeno
-      const zeroDiff = entries.length === 2 && fmtDelta(cat, entries[0].v - entries[1].v).zero;
-      // dve strane: nerešeno tek kad se razlika prikazuje kao 0 (ispod 0.05, kao kartica u Pronađi trejd), i kad su zaokruženi zbirovi isti
-      const two = entries.length === 2;
-      if (two ? !zeroDiff : kBest !== kWorst && !zeroDiff) {
-        const bestOnes = two ? [entries[0]] : entries.filter(en => cmpKey(cat, en.v) === kBest);
-        const worstOnes = two ? [entries[1]] : entries.filter(en => cmpKey(cat, en.v) === kWorst);
+      if (kBest !== kWorst) {
+        const bestOnes = entries.filter(en => cmpKey(cat, en.v) === kBest);
+        const worstOnes = entries.filter(en => cmpKey(cat, en.v) === kWorst);
         if (bestOnes.length === 1) {
           winner = bestOnes[0].i;
           runnerUp = entries[1].i;
@@ -4204,7 +4186,6 @@ function render() {
   renderTradeTabs();
   const totals = state.teams.map(teamTotals);
   const cmp = FMT().compareSides(totals);
-  cmp.card = cmp.points ? null : analyzerCard(); // gornji rezultat; boje u tabelama prate isto stanje kategorije
   renderTradeWarn();
   renderScore(totals, cmp);
   renderTeams(totals, cmp);
@@ -6005,10 +5986,8 @@ function renderScore(totals, cmp) {
     el.innerHTML = `<div class="score-empty">${state.players.length || !state.loading ? t('Dodaj igrače u Daješ i Dobijaš da vidiš poređenje.') : '<div class="skeleton" style="height:48px"></div>'}</div>`;
     return;
   }
-  // u ligi: ista kartica kao u Pronađi trejd i u zaglavljima tabela (moj tim pre i posle, prag 0,15 SD); bez lige poređenje strana
-  const card = cmp.card;
-  const win = card ? card.win : cmp.score[GET], lose = card ? card.lose : cmp.score[GIVE];
-  const ties = card ? Math.max(0, card.n - win - lose) : cmp.ties;
+  // čisto brojanje zbirova iz reda Ukupno (isto u ligi i bez nje); boje u tabelama prate isti rezultat
+  const win = cmp.score[GET], lose = cmp.score[GIVE], ties = cmp.ties;
   const per = PERIODS.find(p => p.key === state.period).label; // rezultat, boje i tabele su na istom periodu
   const pts = cmp.points;
   const head = pts
@@ -6273,11 +6252,6 @@ function searchBoxHTML(key, placeholder, label = '') {
  * Boja je ishod za mene: bolji Dobijaš = zeleno, bolji Daješ (gubim tu kategoriju) = crveno.
  */
 const sideCellCls = (mark, ti) => (mark === 'win' ? (ti === GET ? 'better-me' : 'better-them') : '');
-/** Stanje kategorije iz gornjeg rezultata (kartica): 1 | -1 | 0, ili null bez kartice i za punt (tada važe stare oznake) */
-const cardSt = (cmp, c) => (cmp.card && !cmp.cats[c.key]?.punted && c.key in cmp.card.st ? cmp.card.st[c.key] : null);
-/** Ćelija strane u Poređenju kategorija: dobijena = zeleno u Dobijaš, izgubljena = crveno u Daješ, nerešena = sivo */
-const sideCls = (cmp, c, ti) => { const s = cardSt(cmp, c); return s == null ? sideCellCls(cmp.cats[c.key].marks[ti], ti) : s > 0 ? (ti === GET ? 'better-me' : '') : s < 0 ? (ti === GIVE ? 'better-them' : '') : 'cat-tie'; };
-const approxHTML = () => `<span class="approx" data-tip="${esc(t('Premala razlika da utiče na tim'))}">≈</span>`;
 
 
 /** Red "Slobodno mesto: nivo zamene" sa statistikom nivoa zamene (iste kolone kao red igrača) */
@@ -6347,19 +6321,6 @@ function totalRow(t, cmp, ti) {
   return `<tr class="total"><td>${tt('Ukupno')} <span class="meta" style="color:var(--muted);font-weight:500;font-size:11px">(${t.counted})</span></td><td></td>${cells}<td></td></tr>`;
 }
 
-/** Kartica trejda u analizi (isto kao kartica u Pronađi trejd): moja postava pre i posle, prag 0,15 SD timova lige.
-    Posle: bez igrača koje dajem i koje otpuštam, sa igračima koje dobijam (osim onih sa IR-a) i izabranim slobodnim igračem. null bez lige. */
-function analyzerCard(lg = currentLeague()) {
-  if (!lg || isPointsFmt() || !lg.roster?.players?.length || !Object.values(lg.opps || {}).some(o => o?.players?.length)) return null;
-  if (!giveIds().length && !getIds().length) return null;
-  const B = tfBase(lg), sp = slotPlan('my'), ff = freeFill('my');
-  const oppIr = new Set(Object.values(lg.opps || {}).flatMap(o => (o?.players || []).filter(x => x.ir).map(x => x.id)));
-  const act = lg.roster.players.filter(x => !x.ir).map(x => x.id), out = new Set([...giveIds(), ...sp.drops]);
-  const after = [...act.filter(id => !out.has(id)), ...getIds().filter(id => !oppIr.has(id)), ...ff.permIds];
-  const r = B.cardOf(act, after, undefined, state.period); // isti period kao tabele i natpis ispod rezultata
-  // st: stanje kategorije po ključu (1 dobijena, -1 izgubljena, 0 nerešena), isti izvor za boje u tabelama
-  return { ...r, n: B.cats.filter(c => !state.punt.has(c.key)).length, st: Object.fromEntries(B.cats.map((c, i) => [c.key, r.res[i]])) }; // n: kategorije koje se broje (bez punta)
-}
 function renderTeams(totals, cmp) {
   const html = state.teams.map((team, ti) => {
     const tot = totals[ti];
@@ -6465,7 +6426,7 @@ function deltaCellHTML(c, from, to, extraCls = '', sub = '') {
   const a = from?.vals?.[c.key], b = to?.vals?.[c.key];
   const subHTML = sub ? `<span class="sub dsub">${sub}</span>` : '';
   if (a == null || b == null) return `<td class="dcell ${extraCls}${puntCls(c)}">–${subHTML}</td>`;
-  const v = b - a, f = fmtDelta(c, v);
+  const v = (cmpKey(c, b) - cmpKey(c, a)) / (c.ratio ? 100 : c.type === 'pct' ? 1000 : 10), f = fmtDelta(c, v); // razlika prikazanih vrednosti
   if (Math.abs(v) <= EPS || f.zero) return `<td class="dcell eq ${extraCls}${puntCls(c)}">=${subHTML}</td>`;
   const good = c.lowerIsBetter ? v < 0 : v > 0;
   return `<td class="dcell ${good ? 'pos' : 'neg'} ${extraCls}${puntCls(c)}">${f.txt}${subHTML}</td>`;
@@ -6502,7 +6463,7 @@ function renderCompare(totals, cmp) {
     const r = cmp.cats[c.key];
     const tds = state.teams.map((_, i) => {
       const v = totals[i].vals[c.key];
-      return `<td class="${sideCls(cmp, c, i)}${puntCls(c)}">${fmtCat(c, v)}</td>`;
+      return `<td class="${sideCellCls(r.marks[i], i)}${puntCls(c)}">${fmtCat(c, v)}</td>`;
     }).join('');
     // Razlika iz moje perspektive: Dobijaš − Daješ
     // FG%/FT% sa unetim rosterom: sitno ispod, koliko se menja procenat mog tima
@@ -6510,15 +6471,8 @@ function renderCompare(totals, cmp) {
     const sub = tv == null ? '' : Math.abs(tv.after - tv.before) < teamTieOf(c)
       ? t('tim: bez promene')
       : t('tim: {d}', { d: fmtDelta(c, tv.after - tv.before).txt });
-    const sameShown = cmpKey(c, totals[GIVE].vals[c.key]) === cmpKey(c, totals[GET].vals[c.key]) && totals[GIVE].vals[c.key] != null;
-    let diff = r.punted ? `<td class="dcell punt">punt</td>` : sameShown && tv == null ? `<td class="dcell eq${puntCls(c)}">=</td>` : deltaCellHTML(c, totals[GIVE], totals[GET], '', sub);
+    let diff = r.punted ? `<td class="dcell punt">punt</td>` : deltaCellHTML(c, totals[GIVE], totals[GET], '', sub);
     if (!r.punted && tv == null && currentLeague() && lowVolume(c, totals)) diff = diff.replace(/(<span class="sub dsub">|<\/td>$)/, ` <span class="lowvol" data-tip="${esc(t('Procenat na malom broju šuteva skoro ne utiče na tim.'))}">${t('mali obim')}</span>$1`);
-    // sa karticom: sadržaj Razlike ostaje isti, boja prati gornji rezultat (nerešeno sivo sa ≈)
-    const st = cardSt(cmp, c);
-    if (st != null) {
-      diff = diff.replace(/^<td class="dcell (?:pos |neg |eq )?/, `<td class="dcell ${st > 0 ? 'pos' : st < 0 ? 'neg' : 'eq'} `);
-      if (st === 0 && !/^<td[^>]*>[=–]/.test(diff)) diff = diff.replace(/(<span class="sub dsub">|<\/td>$)/, `${approxHTML()}$1`);
-    }
     return `<tr class="${r.punted ? 'punt-row' : ''}"><td class="catth${puntCls(c)}" data-punt="${c.key}" title="${t('Klik: punt')}"><b>${c.label}</b></td>${tds}${diff}</tr>`;
   }).join('');
   // uvezena liga: isti okvir prebacuje se na procenu plasmana u ligi posle trejda
@@ -6529,7 +6483,7 @@ function renderCompare(totals, cmp) {
       <button type="button" data-action="cmp-view" data-v="rank" aria-pressed="${rank}">${t('Procena plasmana')}</button></div>` : '';
   el.innerHTML = rank
     ? `<div class="section-t cmp-head"><span>${t('Procena plasmana u ligi posle trejda')} <span class="i" data-tip="${esc(`${t('Mesto od {n} timova na kraju sezone: svi timovi idu istim tempom, a tvom timu se dodaje razlika iz trejda za preostale utakmice. Gleda se koliko igrač inače propušta utakmica, a ne trenutni status (OUT, DTD), i ne računa se samo igrač van do kraja sezone.', { n: currentLeague().import.teams.filter(x => x.vals).length })}${FMT_ACTIVE.scoringType !== 'roto' ? ` ${t('U H2H ligi ovo je samo informativno.')}` : ''}`)}">ⓘ</span></span>${seg}</div>${rankProjHTML(proj)}`
-    : `<div class="section-t cmp-head"><span>${t('Poređenje kategorija')}${cmp.card ? ` <span class="i" data-tip="${esc(t('Zeleno i crveno su kategorije koje trejd stvarno menja u tvom timu. Sivo sa ≈ znači da je razlika između igrača premala da bi se osetila na nivou celog tima, pa se broji kao nerešeno.'))}">ⓘ</span>` : ''} <span class="hint">· ${t('klik na kategoriju = punt')}</span></span>${seg}</div>
+    : `<div class="section-t cmp-head"><span>${t('Poređenje kategorija')} <span class="i" data-tip="${esc(t('Zeleno je strana koja ima više u toj kategoriji (za TO manje). Klik na kategoriju je isključuje (punt).'))}">ⓘ</span> <span class="hint">· ${t('klik na kategoriju = punt')}</span></span>${seg}</div>
     <div class="card"><div class="tscroll"><table class="cmp"><thead><tr><th>${t('Kat.')}</th>${SIDES.map(sd => `<th style="color:${sd.color}">${sd.name}</th>`).join('')}<th title="${esc(t('Dobijaš − Daješ, iz tvoje perspektive'))}">${t('Razlika')}</th></tr></thead>
     <tbody>${rows}</tbody></table></div></div>`;
 }
