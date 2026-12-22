@@ -883,9 +883,9 @@ fieldset.plain:disabled{opacity:.6}
 @media (min-width:1100px){
   #rviewbar{display:flex;justify-content:center;align-items:center;gap:14px;margin:18px 0 8px}
   #rosters.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
-  #rosters.split .rtable{min-width:0;width:100%;table-layout:fixed}
+  #rosters.split .rtable{min-width:0;width:100%;table-layout:auto}
   #rosters.split .rtable th:not(:first-child),#rosters.split .rtable td:not(:first-child){display:none}
-  #rosters.split .rtable th:first-child,#rosters.split .rtable td:first-child{width:auto;max-width:none}
+  #rosters.split .rtable th:first-child,#rosters.split .rtable td:first-child{width:100%;max-width:0}
   #rosters.split .sumtable,#rosters.split .balance,#rosters.split .card-warn,#rosters.split .r-done,#rosters.split .slot-chips,
   #rosters.split [data-action="r-ir"],#rosters.split [data-action="r-remove"]{display:none}
   #rosters.split .view-row{flex-wrap:wrap}
