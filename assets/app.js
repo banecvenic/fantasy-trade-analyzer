@@ -928,11 +928,11 @@ const TF = {
   SLIDERS: ['fair', 'slight', 'aggr'],
   CARD_SD: 0.15,          // kartica i pravilo za protivnika: kategorija se broji tek kad se promeni bar ovoliko SD timova lige
   // najmanja korist po alatu i strategiji (jedna tabela): cat = očekivane pobede po meču (kategorije), pts = FPts po utakmici (poeni),
-  // card = rezultat kartice (pobede minus porazi) bar ovoliko, lose = izgubljenih kategorija na kartici najviše dobijenih + ovoliko
+  // card = rezultat kartice (pobede minus porazi) bar ovoliko
   GAIN: {
-    all: { cat: 0.01, pts: 0.2 },             // svaki trejd u Pronađi trejd mora bar malo da pomogne mom timu
+    all: { cat: -0.02, pts: -0.2 },           // svaki trejd u Pronađi trejd: korist iznad ovoga (malo ispod nule: prolazi i ravan trejd)
     best: { cat: 0.10, pts: 1.0, card: 2 },   // Najbolje za mene
-    cats: { cat: 0.05, lose: 1 },             // Popravi kategorije
+    cats: { cat: 0.05 },                      // Popravi kategorije
     target: { cat: 0, pts: 0, card: 0 },      // mogući trejd za izabranu metu (Mete za trejd), umesto Najbolje za mene: kartica bar nerešena, korist iznad nule
     fa: { cat: 0.05, pts: 1.5 },              // Pojačanja sa FA: najmanja korist da bi se predlog prikazao
   },
@@ -1305,15 +1305,12 @@ function tfEngine() {
       }
       if (!(gain > minGain)) return R;
       if (strat === 'best' && gain < (pts ? T.GAIN.best.pts : T.GAIN.best.cat)) return R;
-      // rezultat na kartici (moj tim pre i posle, prag 0,15 SD) bar nerešen, Najbolje za mene bar +2; Popravi kategorije sme gore (namerno žrtvuje kategorije), ali mora da dobije bar jednu izabranu
-      if (!pts && strat !== 'cats') { const mr = cardResult(myTot, myAfter, cats, inp.myIdx, inp.sd, T); if (mr.win < mr.lose || (strat === 'best' && mr.win - mr.lose < T.GAIN.best.card)) return R; }
-      // Popravi kategorije: bar jedna izabrana (slaba) kategorija dobijena i na kartici
-      // Popravi kategorije sme da izgubi kategorije, ali ne previše (tuning-v2): izgubljenih na kartici najviše dobijenih + GAIN.cats.lose, korist bar GAIN.cats.cat
+      // Najbolje za mene: rezultat na kartici (moj tim pre i posle, prag 0,15 SD) bar GAIN.best.card
+      if (!pts && strat === 'best') { const mr = cardResult(myTot, myAfter, cats, inp.myIdx, inp.sd, T); if (mr.win - mr.lose < T.GAIN.best.card) return R; }
+      // Popravi kategorije: korist bar GAIN.cats.cat i bar jedna izabrana (slaba) kategorija dobijena i na kartici
       if (!pts && strat === 'cats') {
         if (gain < T.GAIN.cats.cat - 1e-12) return R;
-        const mr = cardResult(myTot, myAfter, cats, inp.myIdx, inp.sd, T);
-        if (mr.lose > mr.win + T.GAIN.cats.lose) return R;
-        if (focus.size) { let any = false; for (const i of focus) if (mr.res[i] > 0) { any = true; break; } if (!any) return R; }
+        if (focus.size) { const mr = cardResult(myTot, myAfter, cats, inp.myIdx, inp.sd, T); let any = false; for (const i of focus) if (mr.res[i] > 0) { any = true; break; } if (!any) return R; }
       }
       // Konsolidacija: najbolji igrač u trejdu (stvarna vrednost) dolazi meni
       if (strat === 'cons') { const rvOf = e => e.rv ?? e.v ?? -1e9; let bv = -Infinity, mineBest = false; for (const i of g) if (rvOf(mine[i]) > bv) { bv = rvOf(mine[i]); mineBest = true; } for (const i of r) if (rvOf(theirs[i]) > bv) { bv = rvOf(theirs[i]); mineBest = false; } if (mineBest) return R; }

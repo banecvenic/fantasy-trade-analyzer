@@ -263,8 +263,8 @@
   function stratOk(strat, M, x, J, P, weak) {
     const byId = new Map([...M.mine, ...M.theirs].map(e => [e.id, e]));
     if (strat === 'best') return J.gain >= 0.05 && (!J.card || J.card.win - J.card.lose >= 2);
-    // Popravi kategorije (tuning-v2): bar jedna slaba dobijena, izgubljenih najviše dobijenih + 1, korist bar 0,05
-    if (strat === 'cats') return !!J.card && weak.some(w => J.card.res[w.i] > 0) && J.card.lose <= J.card.win + 1 && J.gain >= 0.05 - 1e-9;
+    // Popravi kategorije: bar jedna slaba dobijena, korist bar GAIN.cats.cat
+    if (strat === 'cats') return !!J.card && weak.some(w => J.card.res[w.i] > 0) && J.gain >= TF.GAIN.cats.cat - 1e-9;
     if (strat === 'sell') return x.g.some(id => (P.rvRank.get(id) ?? 1e9) - (P.mvRank.get(id) ?? 1e9) >= RANK_GAP);
     // Kupi jeftino: igrač jeftiniji na tržištu nego po stvarnoj vrednosti, ili kratko povređen igrač koji ide na moj IR (situacija myir)
     if (strat === 'buy') return x.r.some(id => (P.mvRank.get(id) ?? 1e9) - (P.rvRank.get(id) ?? 1e9) >= RANK_GAP) || x.r.some(id => { const e = byId.get(id); return e && e.wk != null && e.wk <= TF.INJ.SHORT_WEEKS && (e.irOk || e.out); });
@@ -306,8 +306,8 @@
             const txt = `${tag}: daješ ${x.g.map(nm).join(' + ')}${x.md.length ? ` (otpuštaš ${x.md.map(nm).join(', ')})` : ''}, dobijaš ${x.r.map(nm).join(' + ')}${x.mf ? ` + ${x.mf} slobodno mesto` : ''}`;
             const desc = { txt, gain: r3(J.gain), gainNo: r3(J.gainNo), card: J.card ? `${J.card.win}:${J.card.lose}` : null, cardNo: J.cardNo ? `${J.cardNo.win}:${J.cardNo.lose}` : null, realNo: r3(J.realNo), realSlot: r3(J.realSlot), mA: r3(J.mA), mB: r3(J.mB) };
             // 1. loše bez waiver zamene
-            // (liga na poene, tuning-v2: slobodno mesto se računa kao igrač sa waivera × udeo starta, pa važi korist sa njim)
-            if (x.mf > 0 && (x.mfi ? J.gain : J.gainNo) <= 0) { v.push(1); push(1, -(x.mfi ? J.gain : J.gainNo), desc); }
+            // (kad je igrač sa waivera uračunat u trejd, važi korist sa njim)
+            if (x.mf > 0 && (x.mfi ? J.gain : J.gainNo) <= (M.pts ? TF.GAIN.all.pts : TF.GAIN.all.cat)) { v.push(1); push(1, -(x.mfi ? J.gain : J.gainNo), desc); }
             // 2. dajem 2+ igrača iz rotacije za igrače ispod 20 minuta
             const minOf = id => +(M.lineOf(state.byId.get(id))?.MIN || 0), rot = id => minOf(id) >= 24 || (P.genRank.get(id) ?? 1e9) <= 150;
             const rotG = x.g.filter(rot);

@@ -223,8 +223,8 @@ test('broj igrača: razlika najviše 1, a u Konsolidaciji i Dubini do 2', () => 
   const cons = mk('cons'), depth = mk('depth');
   assert.ok(cons.length && cons.every(x => x.g.length > x.r.length && x.g.length - x.r.length <= 2));
   assert.ok(depth.length && depth.every(x => x.r.length > x.g.length && x.r.length - x.g.length <= 2));
-  // razlika 2 retko staje u usmerene granice na ovim podacima: proverava se sa širokom granicom (granice imaju svoj test)
-  const wide = st => E.search(base({ mine: bigTeam(1, 10, 1).map(x => ({ ...x, drop: true })), theirs: bigTeam(100, 10, 6).map(x => ({ ...x, drop: true })), band: [-1, 1], strategy: st })).list;
+  // razlika 2 retko staje u usmerene granice na ovim podacima: proverava se sa širokom granicom (granice imaju svoj test) i bez pretvaranja otpuštenog u trejd (fa vredi više od svih)
+  const wide = st => E.search(base({ mine: bigTeam(1, 7, 4).map(x => ({ ...x, drop: true })), theirs: bigTeam(100, 7, 1).map(x => ({ ...x, drop: true })), band: [-1, 1], strategy: st, fa: [pl(900, 99), pl(901, 99)] })).list;
   assert.ok(wide('cons').some(x => x.g.length - x.r.length === 2), 'Konsolidacija: nema trejda sa razlikom 2');
   assert.ok(wide('depth').some(x => x.r.length - x.g.length === 2), 'Dubina: nema trejda sa razlikom 2');
   for (const st of ['best', 'sell', 'buy']) assert.ok(wide(st).every(x => Math.abs(x.g.length - x.r.length) <= 1), st);
@@ -255,7 +255,7 @@ test('Najbolje za mene ne prikazuje predlog sa rezultatom 4:5, Popravi kategorij
   // liga: korist = očekivane pobede; rezultat kartice = moj tim pre i posle
   const opps = [vec({ PTS: 60, REB: 30, AST: 14, TO: 8, FGM: 24, FGA: 52 }), vec({ PTS: 70, REB: 22, AST: 18, TO: 9, FGM: 27, FGA: 58 })];
   const mk = st => base({ mine: bigTeam(1, 9, 1).map(x => ({ ...x, drop: true })), theirs: bigTeam(100, 9, 3).map(x => ({ ...x, drop: true })), opps,
-    limits: TF.SLIDERS.map(k => TF.LIMITS[k]), strategy: st, focus: [], w: st === 'cats' ? [1, 6, 1, 1, 1] : null });
+    limits: TF.SLIDERS.map(k => TF.LIMITS[k]), strategy: st, focus: [], w: st === 'cats' ? [1, 6, 1, 1, 1] : null, TF: { ...TFL, GAIN: { ...TF.GAIN, best: { ...TFL.GAIN.best, card: 0 } } } });
   const result = (inp, x) => {
     const byId = id => [...inp.mine, ...inp.theirs].find(y => y.id === id);
     const before = new Float64Array(KEYS.length); inp.mine.forEach(y => y.vec.forEach((v, i) => { before[i] += v; }));
@@ -824,14 +824,26 @@ test('poeni: slobodno mesto = realni slobodan igrač × udeo starta (korist i fe
   assert.ok(run(pick, false).every(x => x.mfi == null));
 });
 
-test('Popravi kategorije: korist bar GAIN.cats.cat, izgubljenih na kartici najviše dobijenih + GAIN.cats.lose', () => {
+test('Popravi kategorije: korist bar GAIN.cats.cat, broj izgubljenih kategorija ne odlučuje', () => {
   const run = tf => E.search(base({ mine: bigTeam(1, 10, 1).map(x => ({ ...x, drop: true })), theirs: bigTeam(100, 10, 6).map(x => ({ ...x, drop: true })), band: [-0.10, 0.20], strategy: 'cats', TF: { ...TF, ...tf } }));
-  const cats = c => ({ GAIN: { ...TF.GAIN, cats: { ...TF.GAIN.cats, ...c } } });
-  const loose = run(cats({ cat: -1e9, lose: 99 })), strict = run({}), stricter = run(cats({ lose: -1 }));
+  const loose = run({ GAIN: { ...TF.GAIN, cats: { cat: -1e9 } } }), strict = run({});
   assert.ok(strict.list.length > 0 && strict.list.every(x => x.gain >= TF.GAIN.cats.cat - 1e-9));
   assert.ok(loose.list.some(x => x.gain < TF.GAIN.cats.cat), 'bez pravila ima predloga sa malom koristi');
-  // parovi koji prođu sva pravila (pre strategije): strožije pravilo za karticu propušta manje
-  assert.ok(stricter.stats.gain < strict.stats.gain && strict.stats.gain < loose.stats.gain);
+  assert.ok(strict.stats.gain < loose.stats.gain);
+});
+
+test('Prodaj skupo, Kupi jeftino, Konsolidacija, Dubina: odlučuje korist (GAIN.all), ne broj kategorija na kartici', () => {
+  const mine = bigTeam(1, 10, 1).map(x => ({ ...x, rv: x.v, drop: true })), theirs = bigTeam(100, 10, 6).map(x => ({ ...x, rv: x.v, drop: true }));
+  const all = { sell: mine.map(x => x.id), buy: theirs.map(x => x.id) };
+  let neg = 0;
+  for (const strategy of ['sell', 'buy', 'cons', 'depth']) {
+    const inp = base({ mine, theirs, band: [-0.10, 0.20], strategy, ...all }), list = E.search(inp).list;
+    assert.ok(list.every(x => x.gain > TF.GAIN.all.cat), strategy);
+    const sum = ids => E.lineupW([...mine, ...theirs].filter(x => ids.has(x.id)), new Array(20).fill(1)).reduce((o, y) => o.map((a, i) => a + y.x.vec[i]), KEYS.map(() => 0));
+    const mineIds = mine.map(x => x.id), before = sum(new Set(mineIds));
+    for (const x of list) { const c = E.cardResult(before, sum(new Set([...mineIds.filter(id => !x.g.includes(id) && !x.md.includes(id)), ...x.r])), cats, inp.myIdx, inp.sd, TF); if (c.lose > c.win) neg++; }
+  }
+  assert.ok(neg > 0, 'prolazi i trejd u kom gubim više kategorija nego što dobijam, kad je korist dobra');
 });
 
 console.log(`\n${n} testova prošlo`);
