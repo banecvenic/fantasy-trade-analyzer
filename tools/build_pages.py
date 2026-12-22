@@ -274,7 +274,7 @@ PRIVACY = {
         'title': 'Privacy Policy | RosterSwing',
         'desc': 'How RosterSwing handles your data: no accounts, no server, everything you enter stays in your browser.',
         'h1': 'Privacy Policy',
-        'upd': 'Last updated: November 23, 2026',
+        'upd': 'Last updated: December 22, 2026',
         'body': f'''
 <p>RosterSwing is a free set of fantasy basketball tools. It has no accounts, no sign-up and no server of its own that receives your data.</p>
 <h2>What is stored and where</h2>
@@ -292,13 +292,13 @@ PRIVACY = {
 <ul>
 <li><strong>ESPN</strong> fantasy data: player stats, projections, team schedules and player news,</li>
 <li><strong>ESPN</strong> image server: player photos,</li>
-<li><strong>ESPN, Sleeper and Fantrax</strong> public league data, only when you import a league: teams, rosters, scoring and standings,</li>
+<li><strong>ESPN and Sleeper</strong> public league data, only when you import a league: teams, rosters, scoring and standings,</li>
 <li><strong>Google Fonts</strong>: the Inter font,</li>
 <li><strong>GitHub Pages</strong>: hosts this website.</li>
 </ul>
 <p>RosterSwing does not use analytics, advertising or tracking cookies.</p>
 <h2>Importing leagues</h2>
-<p>We import only <strong>public</strong> leagues, from data that ESPN, Sleeper and Fantrax show to anyone. We never ask for your password, cookies (such as ESPN espn_s2 or SWID) or login tokens.</p>
+<p>We import only <strong>public</strong> leagues, from data that ESPN and Sleeper show to anyone. We never ask for your password, cookies (such as ESPN espn_s2 or SWID) or login tokens.</p>
 <p>From an imported league we keep only what the tools need: team names and abbreviations, rosters, scoring settings and standings. We do not keep the real names of league members or their account IDs.</p>
 <h2>Shared links and AI text</h2>
 <p>A shared trade link contains only player IDs, the stats period, the scoring format and the language. Your rosters and history are not in the link.</p>
@@ -311,7 +311,7 @@ PRIVACY = {
         'title': 'Politika privatnosti | RosterSwing',
         'desc': 'Kako RosterSwing postupa sa tvojim podacima: bez naloga, bez servera, sve što uneseš ostaje u tvom browseru.',
         'h1': 'Politika privatnosti',
-        'upd': 'Poslednja izmena: 23. novembar 2026.',
+        'upd': 'Poslednja izmena: 22. decembar 2026.',
         'body': f'''
 <p>RosterSwing je besplatan skup alata za fantasy košarku. Nema naloga, nema registracije i nema sopstveni server koji prima tvoje podatke.</p>
 <h2>Šta se čuva i gde</h2>
@@ -329,13 +329,13 @@ PRIVACY = {
 <ul>
 <li><strong>ESPN</strong> fantasy podaci: statistika, projekcije, raspored utakmica i vesti o igračima,</li>
 <li><strong>ESPN</strong> server za slike: fotografije igrača,</li>
-<li><strong>ESPN, Sleeper i Fantrax</strong> javni podaci lige, samo kad uvoziš ligu: timovi, rosteri, bodovanje i tabela,</li>
+<li><strong>ESPN i Sleeper</strong> javni podaci lige, samo kad uvoziš ligu: timovi, rosteri, bodovanje i tabela,</li>
 <li><strong>Google Fonts</strong>: font Inter,</li>
 <li><strong>GitHub Pages</strong>: hostuje ovaj sajt.</li>
 </ul>
 <p>RosterSwing ne koristi analitiku, reklame ni kolačiće za praćenje.</p>
 <h2>Uvoz liga</h2>
-<p>Uvozimo samo <strong>javne</strong> lige, iz podataka koje ESPN, Sleeper i Fantrax prikazuju svima. Nikad ne tražimo lozinku, kolačiće (kao ESPN espn_s2 ili SWID) ni tokene za prijavu.</p>
+<p>Uvozimo samo <strong>javne</strong> lige, iz podataka koje ESPN i Sleeper prikazuju svima. Nikad ne tražimo lozinku, kolačiće (kao ESPN espn_s2 ili SWID) ni tokene za prijavu.</p>
 <p>Iz uvezene lige čuvamo samo ono što alatima treba: imena i skraćenice timova, rostere, bodovanje i tabelu. Ne čuvamo prava imena članova lige ni ID-jeve njihovih naloga.</p>
 <h2>Deljeni linkovi i tekst za AI</h2>
 <p>Deljeni link trejda sadrži samo ID igrača, period statistike, format bodovanja i jezik. Tvoji rosteri i istorija nisu u linku.</p>
@@ -442,9 +442,7 @@ HOWTO = {
 <p>Automatic Yahoo import is coming soon. Until then, use <a href="#paste">Paste roster</a>: it takes about a minute per team.</p>
 <p>When the Yahoo import arrives, the league will need to be publicly viewable. The commissioner turns this on with the <strong>Make League Publicly Viewable</strong> option in the league settings. This is not the same as <strong>Publish League</strong>, which is a different setting.</p>''',
         'fantrax': '''<h2 id="fantrax">Fantrax</h2>
-<p>In RosterSwing choose <strong>Fantrax public league</strong> and enter the league ID or link. We import teams, rosters, scoring and standings. To make the league public, the commissioner goes to <strong>Commissioner</strong> &gt; <strong>League Setup</strong> &gt; <strong>Misc</strong> and turns on <strong>Allow public to view league</strong>.</p>
-{shot:fantrax-public.png}
-<p>The league ID is the part of the league address after <code>/league/</code>, for example <code class="wrap">fantrax.com/fantasy/league/<strong>abc123xyz</strong>/home</code>.</p>''',
+<p>Fantrax import is not available right now. Use <a href="#paste">Paste roster</a> instead: it takes about a minute per team.</p>''',
         'sleeper': '''<h2 id="sleeper">Sleeper</h2>
 <p>In RosterSwing choose <strong>Sleeper league</strong>. We import teams, rosters, standings and the points scoring. Sleeper leagues need no settings change. The league ID is the long number in the league address, for example <code class="wrap">sleeper.com/leagues/<strong>1180226123456789012</strong></code>, or you can enter your Sleeper username.</p>
 {shot:sleeper-league-url.png}''',
@@ -495,9 +493,7 @@ HOWTO = {
 <p>Automatski uvoz sa Yahoo stiže uskoro. Do tada koristi <a href="#paste">Nalepi roster</a>: treba oko minut po timu.</p>
 <p>Za Yahoo uvoz liga će morati da bude javno vidljiva. Komesar to uključuje opcijom <strong>Make League Publicly Viewable</strong> u podešavanjima lige. To nije isto što i <strong>Publish League</strong>, to je drugo podešavanje.</p>''',
         'fantrax': '''<h2 id="fantrax">Fantrax</h2>
-<p>U RosterSwingu izaberi <strong>Fantrax javna liga</strong> i unesi ID ili link lige. Uvozimo timove, rostere, bodovanje i tabelu. Da bi liga bila javna, komesar ide na <strong>Commissioner</strong> &gt; <strong>League Setup</strong> &gt; <strong>Misc</strong> i uključuje <strong>Allow public to view league</strong>.</p>
-{shot:fantrax-public.png}
-<p>ID lige je deo adrese lige posle <code>/league/</code>, na primer <code class="wrap">fantrax.com/fantasy/league/<strong>abc123xyz</strong>/home</code>.</p>''',
+<p>Uvoz iz Fantraxa trenutno nije dostupan. Koristi <a href="#paste">Nalepi roster</a>: treba oko minut po timu.</p>''',
         'sleeper': '''<h2 id="sleeper">Sleeper</h2>
 <p>U RosterSwingu izaberi <strong>Sleeper liga</strong>. Uvozimo timove, rostere, tabelu i bodovanje na poene. Za Sleeper ligu ne treba menjati podešavanja. ID lige je dugačak broj u adresi lige, na primer <code class="wrap">sleeper.com/leagues/<strong>1180226123456789012</strong></code>, a možeš da uneseš i svoje Sleeper korisničko ime.</p>
 {shot:sleeper-league-url.png}''',
@@ -536,7 +532,7 @@ FAPAGE = {
         'ex': {'in': 'Bench guard in a bigger role', 'in_meta': 'SG · Free agent', 'out': 'Your weakest active player', 'out_label': 'Drops', 'gain': 'Net', 'chips': ['✓ 3PM', '✓ AST', '✓ STL', '✗ BLK'],
                'why': 'Minutes 18 → 29 in the last 7 days', 'games': '4 games in the next 7 days'},
         'steps_h': 'How it works',
-        'steps': [('Import your league', 'Add your public ESPN, Sleeper or Fantrax league. We need all rosters to know who is really free.'),
+        'steps': [('Import your league', 'Add your public ESPN or Sleeper league. We need all rosters to know who is really free.'),
                   ('Choose the league', 'Pick the league in the Free agent pickups tool. Lock the players you never want to drop.'),
                   ('Get suggestions', 'See the best pickups for your team, sorted by net gain, with a short report for each one.')],
         'rising_h': 'Rising players this week',
@@ -548,7 +544,7 @@ FAPAGE = {
         'faq': [('How do you choose the suggestions?', 'We value every free agent for your team with a blend of the season, the last 15 and 7 days and the projection (the projection counts less as the season goes on), weighted by the categories your team needs and without your punted categories. A player is suggested only when he is clearly better than the player you would drop. Rising minutes, an injured teammate and growing ownership move a player up a little.'),
                 ('Why only imported leagues?', 'To know who is really a free agent we need every roster in your league. Imported leagues give us all rosters and player statuses, and manual leagues usually have only some teams.'),
                 ('What is an IR stash?', 'An injured free agent who is valuable when healthy. If you have a free IR spot and your league allows his status on IR, you can add him now and keep him on IR until he returns.'),
-                ('Do you see waiver claims and transaction limits?', 'Where the platform shares it. ESPN gives the waiver list and the transaction limit, Sleeper gives recent drops, and Fantrax gives neither, so there every player is shown as a free agent.')],
+                ('Do you see waiver claims and transaction limits?', 'Where the platform shares it. ESPN gives the waiver list and the transaction limit, and Sleeper gives recent drops.')],
     },
     'sr': {
         'title': 'Fantasy košarka: pojačanja sa waivera | RosterSwing',
@@ -560,7 +556,7 @@ FAPAGE = {
         'ex': {'in': 'Bek sa klupe koji dobija veću ulogu', 'in_meta': 'SG · Slobodan', 'out': 'Tvoj najslabiji aktivni igrač', 'out_label': 'Odlazi', 'gain': 'Neto', 'chips': ['✓ 3PM', '✓ AST', '✓ STL', '✗ BLK'],
                'why': 'Minuti 18 → 29 u poslednjih 7 dana', 'games': '4 ut. u narednih 7 dana'},
         'steps_h': 'Kako radi',
-        'steps': [('Uvezi ligu', 'Dodaj svoju javnu ESPN, Sleeper ili Fantrax ligu. Trebaju nam svi rosteri da znamo ko je stvarno slobodan.'),
+        'steps': [('Uvezi ligu', 'Dodaj svoju javnu ESPN ili Sleeper ligu. Trebaju nam svi rosteri da znamo ko je stvarno slobodan.'),
                   ('Izaberi ligu', 'Izaberi ligu u alatu Pojačanja sa FA. Zaključaj igrače koje nikad ne bi otpustio.'),
                   ('Dobij predloge', 'Vidi najbolja pojačanja za svoj tim, sortirana po neto dobiti, uz kratak izveštaj za svako.')],
         'rising_h': 'Igrači u usponu ove nedelje',
@@ -572,7 +568,7 @@ FAPAGE = {
         'faq': [('Kako biraš predloge?', 'Svakog slobodnog igrača vrednujemo za tvoj tim kao mešavinu sezone, poslednjih 15 i 7 dana i projekcije (projekcija vredi sve manje kako sezona odmiče), po kategorijama koje tvom timu trebaju i bez punt kategorija. Igrač se predlaže samo kad je jasno bolji od igrača kog bi otpustio. Rast minuta, povređen saigrač i rast vlasništva ga blago podižu.'),
                 ('Zašto samo za uvezene lige?', 'Da bismo znali ko je stvarno slobodan, trebaju nam svi rosteri tvoje lige. Uvezene lige daju sve rostere i statuse igrača, a ručne lige obično imaju samo neke timove.'),
                 ('Šta je IR stash?', 'Povređen slobodan igrač koji vredi kad je zdrav. Ako imaš slobodno IR mesto i liga dozvoljava njegov status na IR-u, možeš da ga uzmeš sada i držiš na IR-u dok se ne vrati.'),
-                ('Da li vidiš waiver i limit transakcija?', 'Gde platforma to daje. ESPN daje listu igrača na waiveru i limit transakcija, Sleeper daje skorašnja otpuštanja, a Fantrax ni jedno, pa su tamo svi igrači prikazani kao slobodni.')],
+                ('Da li vidiš waiver i limit transakcija?', 'Gde platforma to daje. ESPN daje listu igrača na waiveru i limit transakcija, a Sleeper daje skorašnja otpuštanja.')],
     },
 }
 
@@ -1115,7 +1111,7 @@ FINDER = {
                   ('Pick a strategy and search', 'Choose Best for me, Improve categories, Sell high, Buy low, Consolidate or Depth, set how fair the trade must be, and get five ideas at a time.')],
         'faq_h': 'Frequently asked questions',
         'faq': [('How does the trade finder decide a trade is fair?', 'It compares rest of season value on both sides, including the roster spot a team must open or can fill. It also checks that the other team does not lose too many categories, ignoring categories they punt.'),
-                ('Do I need to import my league?', 'No. You can add both teams by hand and use the default 9-cat format, or change the format. Importing an ESPN, Sleeper or Fantrax league adds real rosters, free agents and standings.'),
+                ('Do I need to import my league?', 'No. You can add both teams by hand and use the default 9-cat format, or change the format. Importing an ESPN or Sleeper league adds real rosters, free agents and standings.'),
                 ('What does Lock, Only for a good price and Trade mean?', 'Lock keeps a player out of every trade. Only for a good price lets a player be traded only when the gain is clearly bigger. Trade means the player must be part of every suggestion.'),
                 ('Does it work for points leagues?', 'Yes. In points leagues it ranks trades by fantasy points per game and makes sure the other team does not lose too many points.'),
                 ('Can I see the trade in more detail?', 'Yes. Open any suggestion in the trade analyzer to see category totals, weekly games and the full roster before and after the trade.')],
@@ -1142,7 +1138,7 @@ FINDER = {
                   ('Izaberi strategiju i traži', 'Izaberi Najbolje za mene, Popravi kategorije, Prodaj skupo, Kupi jeftino, Konsolidaciju ili Dubinu, podesi koliko trejd mora biti fer i dobij pet ideja odjednom.')],
         'faq_h': 'Česta pitanja',
         'faq': [('Kako alat odlučuje da je trejd fer?', 'Poredi vrednost obe strane do kraja sezone, uključujući mesto u rosteru koje tim mora da oslobodi ili može da popuni. Proverava i da drugi tim ne gubi previše kategorija, bez kategorija koje on puntuje.'),
-                ('Da li moram da uvezem ligu?', 'Ne. Oba tima možeš da dodaš ručno i koristiš podrazumevani 9-cat format ili da ga promeniš. Uvoz ESPN, Sleeper ili Fantrax lige dodaje prave rostere, slobodne igrače i tabelu.'),
+                ('Da li moram da uvezem ligu?', 'Ne. Oba tima možeš da dodaš ručno i koristiš podrazumevani 9-cat format ili da ga promeniš. Uvoz ESPN ili Sleeper lige dodaje prave rostere, slobodne igrače i tabelu.'),
                 ('Šta znače Zaključaj, Dajem ako mora i U trejd?', 'Zaključaj drži igrača van svakog trejda. Dajem ako mora dozvoljava trejd igrača samo kad je korist jasno veća. U trejd znači da igrač mora biti u svakom predlogu.'),
                 ('Da li radi za lige na poene?', 'Da. U ligama na poene trejdove rangira po fantasy poenima po utakmici i pazi da drugi tim ne izgubi previše poena.'),
                 ('Mogu li da vidim trejd detaljnije?', 'Da. Svaki predlog otvori u Analizi trejda i vidi zbir kategorija, utakmice po nedeljama i ceo roster pre i posle trejda.')],

@@ -2904,6 +2904,7 @@ const EN = {
   "{p} trenutno ne odgovara. Prikazujem podatke od osvežavanja {ago}.": "{p} is not responding right now. Showing data from the refresh {ago}.",
   "{p} više ne dozvoljava čitanje ove lige, verovatno je postala privatna. Prikazujem poslednje povučene podatke ({ago}).": "{p} no longer lets us read this league, it was probably made private. Showing the last data we pulled ({ago}).",
   "Kako da liga ponovo bude javna": "How to make the league public again",
+  "Fantrax je zatvorio pristup podacima, pa osvežavanje trenutno ne radi. Radimo na tome da ga vratimo.": "Fantrax closed access to its data, so refresh is not working right now. We are working on bringing it back.",
   "U H2H ligi ovo je samo informativno: nedeljni mečevi se računaju posebno.": "In an H2H league this is for information only: weekly matchups are scored separately.",
   "Tim": "Team",
   "Procena plasmana u ligi posle trejda": "Estimated league rank after the trade",
@@ -4796,7 +4797,7 @@ function createLeague(fields, myName = '') {
 }
 
 /* =====================================================================
-   Uvoz lige (samo javne lige): ESPN, Sleeper i Fantrax (iza zastavice), Nalepi roster.
+   Uvoz lige (samo javne lige): ESPN, Sleeper i Fantrax (isključen, IMPORT.FLAGS), Nalepi roster.
    Nikad ne tražimo lozinku, kolačiće (espn_s2, SWID) ni tokene.
    Čuva se samo: naziv lige i timova, skraćenice, skor, mesto, zbirovi statistika timova (valuesByStat)
    i ID-jevi igrača. Bez imena vlasnika (members) i bez GUID-ova vlasnika.
@@ -4819,7 +4820,7 @@ const IMPORT = {
   SLEEPER_STATUS_TTL_MS: 6 * 60 * 60 * 1000,        // Sleeper statusi povreda: najviše na svakih 6 sati
   FANTRAX: 'https://www.fantrax.com/fxea/general',
   FANTRAX_NAMES_KEY: 'fbaTrade.fantraxNames.v1',
-  FLAGS_KEY: 'rs.importFlags',            // {"sleeper":true,"fantrax":true} samo za testiranje (dok se ne potvrdi na pravoj ligi)
+  FLAGS: { fantrax: false },              // false = uvoz i osvežavanje isključeni, bez ijednog poziva (Fantrax traži API ključ); ponovo se uključuje samo ovde
 };
 /* ---------- Adapteri platformi ----------
    Jedini deo koda koji zna kako izgledaju podaci ESPN-a, Sleepera i Fantraxa. Svaki adapter povlači ligu i prevodi je
@@ -5100,6 +5101,7 @@ state.syncing = null;
 state.syncTried = {};
 async function fetchImport(src, q) {
   if (!ADAPTERS[src]) throw importErr('network');
+  if (IMPORT.FLAGS[src] === false) throw importErr('off');
   return ADAPTERS[src].fetch(q);
 }
 async function syncLeague(lg, { auto = false } = {}) {
@@ -5126,7 +5128,8 @@ async function syncLeague(lg, { auto = false } = {}) {
   } catch (e) {
     // liga je postala privatna ili platforma ne odgovara: podaci ostaju, prikazuje se upozorenje
     if (lg.import) { lg.import.error = e.code || 'network'; saveProfile(); }
-    if (!auto) console.warn('Osvežavanje lige nije uspelo:', e.code || e.message);
+    if (!auto && e.code === 'off') toast(t(SYNC_OFF_TEXT));
+    else if (!auto) console.warn('Osvežavanje lige nije uspelo:', e.code || e.message);
   } finally {
     state.syncing = null;
     render();
@@ -5179,9 +5182,11 @@ function deadlineBarHTML(lg) {
   if (ms > IMPORT.DEADLINE_WARN_DAYS * 864e5) return '';
   return `<div class="banner warn dl-bar"><span>⏱ ${deadlineText(R)}</span></div>`;
 }
+const SYNC_OFF_TEXT = 'Fantrax je zatvorio pristup podacima, pa osvežavanje trenutno ne radi. Radimo na tome da ga vratimo.';
 function syncErrorBarHTML(lg) {
   const err = isSynced(lg) && lg.import.error;
   if (!err) return '';
+  if (err === 'off') return `<div class="banner warn"><span>⚠ ${t(SYNC_OFF_TEXT)}</span></div>`;
   const p = SOURCE_LABEL[lg.import.source];
   const when = lg.import.syncedAt ? timeAgo(Date.parse(lg.import.syncedAt)) : '';
   if (err === 'network') return `<div class="banner warn"><span>⚠ ${t('{p} trenutno ne odgovara. Prikazujem podatke od osvežavanja {ago}.', { p, ago: when })}</span><button type="button" data-action="league-sync">${t('Pokušaj ponovo')}</button></div>`;
@@ -5546,9 +5551,9 @@ function openAddLeague(intoId = null) {
   const cards = [
     card({ id: 'espn', icon: 'ESPN', title: t('ESPN javna liga'), desc: t('Uvozimo timove, rostere, bodovanje i tabelu preko ID-ja lige.'), how: 'espn' }),
     card({ id: 'sleeper', icon: 'SLP', title: t('Sleeper liga'), desc: t('Unesi korisničko ime ili ID lige.'), how: 'sleeper' }),
-    card({ id: 'fantrax', icon: 'FTX', title: t('Fantrax javna liga'), desc: t('Unesi ID lige ili link ka ligi.'), how: 'fantrax' }),
     card({ id: 'paste', icon: '📋', title: t('Yahoo, CBS ili druga platforma: Nalepi roster'), desc: t('Kopiraj stranicu tima i nalepi tekst. Igrače prepoznajemo sami.'), how: 'paste' }),
     !into && card({ id: 'manual', icon: '✎', title: t('Ručni unos'), desc: t('Napravi ligu i sam unesi igrače.'), how: 'paste' }),
+    card({ id: 'fantrax', icon: 'FTX', title: t('Fantrax javna liga'), desc: IMPORT.FLAGS.fantrax ? t('Unesi ID lige ili link ka ligi.') : t('Do tada koristi Nalepi roster.'), how: 'fantrax', soon: !IMPORT.FLAGS.fantrax }),
     card({ id: 'espn-private', icon: '🔒', title: t('ESPN privatna liga'), desc: `${t('Za sada uvozimo samo javne lige.')} ${howtoLink('espn', t('Pogledaj kako da ligu označiš kao javnu.'))}`, soon: true }),
     card({ id: 'yahoo', icon: 'Y!', title: t('Yahoo automatski uvoz'), desc: t('Do tada koristi Nalepi roster.'), how: 'yahoo', soon: true }),
   ].filter(Boolean).join('');
@@ -5562,7 +5567,7 @@ function openImportMethod(k) {
   else if (IMPORTERS[k]) openImport(k);
 }
 
-/* ---------- Uvoz preko ID-ja (ESPN; Sleeper i Fantrax iza zastavice) ---------- */
+/* ---------- Uvoz preko ID-ja (ESPN, Sleeper i Fantrax) ---------- */
 const IMPORTERS = {
   espn: {
     title: () => t('Uvezi ESPN ligu'), label: () => t('ID lige ili link ka ligi'), ph: () => t('npr. 123456 ili link sa leagueId='),
@@ -5673,7 +5678,7 @@ function openTeamPicker(parsed) {
   });
 }
 
-/* ---------- Sleeper (iza zastavice; imena igrača se prepoznaju po imenu, Sleeper nema ESPN ID) ---------- */
+/* ---------- Sleeper (imena igrača se prepoznaju po imenu, Sleeper nema ESPN ID) ---------- */
 const sleeperGet = path => fetchJSON(`${IMPORT.SLEEPER}${path}`);
 /** Sleeper igrači: ID -> ime i ID -> status povrede (injury_status). ~2,5 MB, najviše na svakih 6 sati (statusi). */
 async function sleeperNames() {
@@ -5769,7 +5774,7 @@ async function sleeperWaivers(lg) {
   return out;
 }
 
-/* ---------- Fantrax (iza zastavice; javne lige, igrači po imenu "Prezime, Ime") ---------- */
+/* ---------- Fantrax (isključen, IMPORT.FLAGS; javne lige, igrači po imenu "Prezime, Ime") ---------- */
 async function fantraxNames() {
   const c = lsGet(IMPORT.FANTRAX_NAMES_KEY);
   if (c?.map && Date.now() - c.ts < IMPORT.NAMES_TTL_MS) return c.map;
