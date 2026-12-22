@@ -11250,11 +11250,11 @@ function tfWhySit(M, x) {
   return '';
 }
 /** Kategorija za "Zašto bi prihvatio": najveći rast među kategorijama gde je protivnik slab ili srednji (nije među prva TF.WHY_TOP u ligi);
-    bez plasmana iz lige važi najveći rast -> indeks kategorije ili null */
+    bez plasmana iz lige važi najveći rast; TO samo kad nema nijedne druge -> indeks kategorije ili null */
 function tfWhyCat(M, x) {
-  const ups = x.ups?.length ? x.ups : x.up != null ? [x.up] : [];
-  if (!M.hasOppRanks) return ups[0] ?? null;
-  return ups.find(i => { const r = M.oppRanks[M.cats[i]?.key]; return !r || r.rank > TF.WHY_TOP; }) ?? null;
+  const all = x.ups?.length ? x.ups : x.up != null ? [x.up] : [];
+  const ups = M.hasOppRanks ? all.filter(i => { const r = M.oppRanks[M.cats[i]?.key]; return !r || r.rank > TF.WHY_TOP; }) : all;
+  return ups.find(i => M.cats[i]?.key !== 'TO') ?? ups[0] ?? null;
 }
 /** Savet za veto lige (samo prikaz): neravnomeran trejd za tačno jednog igrača, a strana koja daje manje ima igrača na granici rostera
     (vlasništvo ispod praga, slabiji od najboljeg slobodnog ili nivoa zamene i tržišna vrednost ispod nivoa zamene) -> igrač ili null */

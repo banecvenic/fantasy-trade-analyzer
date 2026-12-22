@@ -873,4 +873,14 @@ test('Prodaj skupo, Kupi jeftino, Konsolidacija, Dubina: odlučuje korist (GAIN.
   assert.ok(neg > 0, 'prolazi i trejd u kom gubim više kategorija nego što dobijam, kad je korist dobra');
 });
 
+test('Zašto bi prihvatio: TO se navodi samo kad nema nijedne druge kategorije', () => {
+  const at = src.indexOf('function tfWhyCat(M, x)'), whyCat = new Function('TF', `${src.slice(at, src.indexOf('\n}', at) + 2)}\nreturn tfWhyCat;`)(TF);
+  const keys = ['PTS', 'REB', 'TO'], M = (ranks = null) => ({ cats: keys.map(key => ({ key })), hasOppRanks: !!ranks, oppRanks: Object.fromEntries(keys.map((k, i) => [k, { rank: ranks?.[i], of: 12 }])) });
+  assert.strictEqual(whyCat(M(), { ups: [2, 1, 0] }), 1);            // TO raste najviše, ali postoji druga
+  assert.strictEqual(whyCat(M([9, 8, 12]), { ups: [2, 0, 1] }), 0);
+  assert.strictEqual(whyCat(M([9, 8, 12]), { ups: [2] }), 2);         // samo TO
+  assert.strictEqual(whyCat(M([1, 2, 12]), { ups: [2, 0, 1] }), 2);   // ostale su mu već među prva 3 i ne navode se
+  assert.strictEqual(whyCat(M([1, 2, 3]), { ups: [2, 0] }), null);
+});
+
 console.log(`\n${n} testova prošlo`);
