@@ -25,7 +25,7 @@
   };
   const profile = () => { try { return JSON.parse(localStorage.getItem('fbaTrade.profile.v2')); } catch { return null; } };
   const openTrades = id => { try { const s = JSON.parse(localStorage.getItem('fbaTrade.trades.v1')).scopes[id]; return (s?.tabs || []).filter(tb => (tb.teams || []).some(x => x.ids?.length)).length; } catch { return 0; } };
-  const activeLeague = () => (location.hash.match(/^#league-([\w-]+)/) || [])[1] || null;
+  const activeLeague = () => (location.hash.match(/^#league-([\w-]+)/) || [])[1] || history.state?.at?.scope || null; // otvoren trejd: adresa je link, ligu pamti browser
   // podrazumevani naziv lige prati jezik stranice
   const lgName = l => (['Moja liga', 'My league'].includes(l.name) ? T[lang].myLeague : l.name);
   const returning = () => !!(profile()?.leagues?.length);

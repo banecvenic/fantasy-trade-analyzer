@@ -938,8 +938,8 @@ const TF = {
   },
   RANK_GAP: 15,           // Prodaj skupo / Kupi jeftino: rang po ceni na tržištu bolji (lošiji) od ranga po stvarnoj vrednosti za bar ovoliko mesta
   ALL_OPP_PER_PAGE: 2,    // Svi timovi u ligi: najviše 2 predloga istog protivnika na strani od 8
-  DIV_MINE: 3, DIV_THEIRS: 2, // na strani od 8: isti moj igrač najviše u 3 predloga, isti njegov u 2 (osim U trejd i retkih igrača koji prolaze filtere)
-  DIV_THEIRS_HI: 3, DIV_MIN_FILL: 6, // ako bi strana imala manje od 6 predloga, njegov igrač sme u 3 (nikad više); i dalje manje od 6: napomena
+  DIV_MINE: 3, DIV_THEIRS: 2, // na strani od 8: isti moj igrač najviše u 3 predloga, isti njegov u 2 (osim U trejd i retkih igrača koji prolaze filtere); određuje redosled, ne zadržava predloge
+  DIV_THEIRS_HI: 3,       // ako strana nije puna, njegov igrač sme u 3; ako ni tada nije puna, dopunjava se sledećim najboljim predlozima
   FLT_FEW: 3,             // "retki": najviše ovoliko njegovih igrača prolazi filtere
   BIG_GAIN: 0.10, BIG_GAIN_PTS: 1.0, BIG_PER_PAGE: 1, // strana sa 4 igrača: samo kad korist pobedi najbolji trejd do 3 po strani za ovoliko; najviše 1 na strani od 8
   // lige na poene: slobodno mesto = realni slobodan igrač × udeo starta (korist i fer granica); lige sa kategorijama: ne računa se.
@@ -1394,7 +1394,7 @@ function tfEngine() {
     // strane od 8: raznovrsnost po igraču, najviše 1 sa 4 igrača, najviše 2 trejda gde dobijam (dajem) više igrača; "Dajem ako mora" tek posle svih ostalih
     const more = T.GET_MORE_STRATS.includes(strat);
     ord.forEach((x, i) => { x.ri = i; }); // rang (za ponovno slaganje strana kad se sakriju neki tipovi trejda)
-    const popt = { per: T.PER_PAGE, capG: T.DIV_MINE, capR: T.DIV_THEIRS, capRHi: T.DIV_THEIRS_HI, minFill: T.DIV_MIN_FILL, moreCap: more ? T.MORE_MAX : null, lessCap: more ? T.MORE_MAX : null, bigCap: T.BIG_PER_PAGE, keep: T.KEEP };
+    const popt = { per: T.PER_PAGE, capG: T.DIV_MINE, capR: T.DIV_THEIRS, capRHi: T.DIV_THEIRS_HI, moreCap: more ? T.MORE_MAX : null, lessCap: more ? T.MORE_MAX : null, bigCap: T.BIG_PER_PAGE, keep: T.KEEP };
     const list = paginate(ord, { ...popt, exempt });
     return { list: list.slice(0, T.KEEP), stats, hasTrade, popt: { ...popt, exempt: [...exempt] } };
   }
@@ -1412,16 +1412,14 @@ function tfEngine() {
     for (let i = 1; i < list.length; i++) for (let j = i; j > 0 && list[j - 1].n > list[j].n && list[j - 1].s - list[j].s < tie; j--) { const t = list[j]; list[j] = list[j - 1]; list[j - 1] = t; }
     return list;
   }
-  /** Slaganje strana od per predloga, redom po rangu. Na svakoj strani: isto jezgro samo jednom; isti moj igrač najviše u capG predloga,
-      isti njegov u capR (osim izuzetih: U trejd, retki igrači koji prolaze filtere); najviše bigCap trejdova sa 4 igrača na nekoj strani;
-      najviše moreCap (lessCap) trejdova gde dobijam (dajem) više igrača. Strana se popunjava do per kad ima još predloga:
-      popušta samo više/manje igrača. Najviše bigCap sa 4 igrača nikad ne popušta. Njegov igrač: najviše capR, a kad bi strana imala manje od
-      minFill predloga, najviše capRHi (tuning-v2, srednje rešenje); moj igrač uvek najviše capG. Predlog koji bi prekršio granice čeka
-      sledeću stranu; strana kraća od minFill (a ima još predloga) dobija x.pgShort na prvom predlogu. capOpp (Svi timovi u ligi):
-      najviše toliko predloga istog protivnika (x.ok) na strani, nikad ne popušta.
+  /** Slaganje strana od per predloga, redom po rangu. Raznovrsnost određuje ko ide prvi, nikad ne drži predloge za kasnije: strana je
+      kraća od per samo kad više nema predloga. Isto jezgro samo jednom. Koraci popuštanja dok strana nije puna:
+      1. isti moj igrač najviše u capG predloga, isti njegov u capR (osim izuzetih: U trejd, retki igrači koji prolaze filtere), najviše bigCap
+         trejdova sa 4 igrača na nekoj strani, najviše moreCap (lessCap) trejdova gde dobijam (dajem) više igrača i najviše capOpp predloga
+         istog protivnika (x.ok, Svi timovi u ligi);  2. bez moreCap i lessCap;  3. njegov igrač u capRHi;  4. sledeći najbolji, bez granica.
       "Dajem ako mora" (x.soft) dolazi tek kad nema više ostalih. Svaki predlog dobija broj strane (x.pg). keep: koliko predloga ukupno. */
   function paginate(list, o = {}) {
-    const per = o.per || 8, capG = o.capG ?? 3, capR = o.capR ?? 2, capRHi = Math.max(capR, o.capRHi ?? capR), minFill = o.minFill ?? 0;
+    const per = o.per || 8, capG = o.capG ?? 3, capR = o.capR ?? 2, capRHi = Math.max(capR, o.capRHi ?? capR);
     const ex = o.exempt || new Set(), keep = o.keep ?? Infinity;
     const seen = new Set(), pool = [];
     for (const x of list) { if (x.core != null) { if (seen.has(x.core)) continue; seen.add(x.core); } pool.push(x); }
@@ -1429,43 +1427,31 @@ function tfEngine() {
     const ordered = [...pool.filter(x => !x.soft), ...pool.filter(x => x.soft)];
     const more = x => !!(x.r && x.g && x.r.length > x.g.length), less = x => !!(x.r && x.g && x.g.length > x.r.length), big = x => Math.max(x.g?.length || 0, x.r?.length || 0) >= 4;
     const used = new Uint8Array(ordered.length), out = [];
-    let restNS = ordered.filter(x => !x.soft).length; // ostali (ne "Dajem ako mora") koji još nisu prikazani
-    // koraci popuštanja: samo više/manje igrača; raznovrsnost i 4 igrača važe uvek
-    const STAGES = [true, false];
+    let rest = ordered.filter(x => !x.soft).length; // ostali (ne "Dajem ako mora") koji još nisu prikazani
     let first = 0, pg = 0;
-    /** Jedna strana sa granicom cr za njegovog igrača -> indeksi (bez upisa u used) */
-    const build = cr => {
-      const page = [], taken = new Set(), cG = new Map(), cR = new Map(), cO = new Map(); let nm = 0, nl = 0, nb = 0, rest = restNS;
-      for (const mc of STAGES) {
+    while (out.length < ordered.length && out.length < keep) {
+      const page = [], cG = new Map(), cR = new Map(), cO = new Map(); let nm = 0, nl = 0, nb = 0;
+      for (let step = 1; step <= 4 && page.length < per; step++) {
+        const cr = step >= 3 ? capRHi : capR;
         for (let i = first; i < ordered.length && page.length < per; i++) {
-          if (used[i] || taken.has(i)) continue;
+          if (used[i]) continue;
           const x = ordered[i];
           if (x.soft && rest > 0) continue;
-          if (mc && o.moreCap != null && more(x) && nm >= o.moreCap) continue;
-          if (mc && o.lessCap != null && less(x) && nl >= o.lessCap) continue;
-          if (o.bigCap != null && big(x) && nb >= o.bigCap) continue;
-          if (x.g.some(id => !ex.has(id) && (cG.get(id) || 0) >= capG) || x.r.some(id => !ex.has(id) && (cR.get(id) || 0) >= cr)) continue;
-          if (o.capOpp != null && x.ok != null && (cO.get(x.ok) || 0) >= o.capOpp) continue; // Svi timovi: najviše capOpp predloga istog protivnika na strani
-          taken.add(i); page.push(i); if (!x.soft) rest--; if (more(x)) nm++; if (less(x)) nl++; if (big(x)) nb++;
+          if (step === 1 && ((o.moreCap != null && more(x) && nm >= o.moreCap) || (o.lessCap != null && less(x) && nl >= o.lessCap))) continue;
+          if (step < 4) {
+            if (o.bigCap != null && big(x) && nb >= o.bigCap) continue;
+            if (x.g.some(id => !ex.has(id) && (cG.get(id) || 0) >= capG) || x.r.some(id => !ex.has(id) && (cR.get(id) || 0) >= cr)) continue;
+            if (o.capOpp != null && x.ok != null && (cO.get(x.ok) || 0) >= o.capOpp) continue;
+          }
+          used[i] = 1; page.push(x); if (!x.soft) rest--; if (more(x)) nm++; if (less(x)) nl++; if (big(x)) nb++;
           if (x.ok != null) cO.set(x.ok, (cO.get(x.ok) || 0) + 1);
-          for (const id of x.g) cG.set(id, (cG.get(id) || 0) + 1);
-          for (const id of x.r) cR.set(id, (cR.get(id) || 0) + 1);
+          for (const id of x.g || []) cG.set(id, (cG.get(id) || 0) + 1);
+          for (const id of x.r || []) cR.set(id, (cR.get(id) || 0) + 1);
         }
-        if (page.length >= per) break;
       }
-      return page;
-    };
-    while (out.length < ordered.length && out.length < keep) {
-      // njegov igrač najviše capR; ako bi strana imala manje od minFill predloga, granica se podiže na capRHi (nikad više)
-      let idx = build(capR);
-      if (idx.length < minFill && capRHi > capR) { const hi = build(capRHi); if (hi.length > idx.length) idx = hi; }
-      if (!idx.length) break;
-      const page = idx.map(i => ordered[i]);
-      for (const i of idx) { used[i] = 1; if (!ordered[i].soft) restNS--; }
+      if (!page.length) break;
       while (first < ordered.length && used[first]) first++;
-      for (const x of page) { x.pg = pg; delete x.pgShort; }
-      // i dalje manje od minFill, a ima još predloga: napomena na prvom predlogu strane
-      if (minFill && page.length < minFill && first < ordered.length) page[0].pgShort = true;
+      for (const x of page) x.pg = pg;
       out.push(...page); pg++;
     }
     return out;
@@ -1483,14 +1469,14 @@ function tfEngine() {
       for (const [s, v] of Object.entries(res.stats || {})) stats[s] = typeof v === 'number' ? (stats[s] || 0) + v : stats[s] || v;
     }
     all.sort(cmpRank); if (fair) dTie(all, pts ? T.FAIR_D_TIE_PTS : T.FAIR_D_TIE); sizeTie(all, T.SIZE_TIE);
-    all.forEach((x, i) => { x.ri = i; delete x.pg; delete x.pgShort; });
-    const popt = { ...(base || { per: T.PER_PAGE, capG: T.DIV_MINE, capR: T.DIV_THEIRS, capRHi: T.DIV_THEIRS_HI, minFill: T.DIV_MIN_FILL, bigCap: T.BIG_PER_PAGE, keep: T.KEEP }), capOpp: T.ALL_OPP_PER_PAGE, exempt: [...ex] };
+    all.forEach((x, i) => { x.ri = i; delete x.pg; });
+    const popt = { ...(base || { per: T.PER_PAGE, capG: T.DIV_MINE, capR: T.DIV_THEIRS, capRHi: T.DIV_THEIRS_HI, bigCap: T.BIG_PER_PAGE, keep: T.KEEP }), capOpp: T.ALL_OPP_PER_PAGE, exempt: [...ex] };
     const list = paginate(all, { ...popt, exempt: ex });
     return { list: list.slice(0, popt.keep ?? T.KEEP), stats, hasTrade, popt };
   }
   /** Ponovo složi strane za deo liste (npr. samo izabrani tipovi trejda): isti redosled po rangu (x.ri) i ista pravila (popt) */
   function regroup(list, popt) {
-    const xs = list.map(x => { const y = { ...x }; delete y.pg; delete y.pgShort; return y; }).sort((a, b) => (a.ri ?? 0) - (b.ri ?? 0));
+    const xs = list.map(x => { const y = { ...x }; delete y.pg; return y; }).sort((a, b) => (a.ri ?? 0) - (b.ri ?? 0));
     return paginate(xs, { ...(popt || {}), exempt: new Set(popt?.exempt || []) });
   }
   /** Raznovrsnost (bez ograničenja za neravnomerne trejdove) i samo ograničenje 2 od 8 za više dobijenih igrača: za testove */
@@ -1975,7 +1961,6 @@ const EN = {
   "Otvoreni trejdovi": "Open trades",
   "Otvori u analizi": "Open in Trade analyzer",
   "Otvori trejd": "Open in Trade analyzer",
-  "Na ovoj strani je {n} predloga. Ostali bi ponovili istog igrača više puta nego što je dozvoljeno (tvoj najviše u 3 predloga, njegov u 2, a kad bi strana bila kraća od 6, u 3).": "This page has {n} proposals. The others would repeat the same player more often than allowed (yours in at most 3 proposals, theirs in 2, or 3 when the page would have fewer than 6).",
   "Svi timovi u ligi": "All teams in the league",
   "Tražim trejdove sa svih {n} timova i prikazujem najbolje. Na strani od 8 su najviše 2 predloga istog tima.": "Searching trades with all {n} teams and showing the best. A page of 8 has at most 2 proposals with the same team.",
   "Oznake za igrače drugih timova (Ne želim, U trejd) postavljaš kad izabereš taj tim. Važe i ovde.": "Marks for other teams' players (Exclude, In trade) are set when you pick that team. They apply here too.",
@@ -2005,6 +1990,8 @@ const EN = {
   "Sve lige": "All leagues",
   "Tabela lige": "Standings",
   "Trejduj ga": "Trade him",
+  "Izbaci": "Remove",
+  "Izbaci iz trejda": "Remove from trade",
   "Trejduj": "Trade",
   "Trejduj sa ovim timom": "Trade with this team",
   "Unesi igrače sa svog rostera ({a} aktivnih + {b} IR). Posle toga ovde vidiš kategorije tima, upozorenja i otvorene trejdove.": "Enter the players on your roster ({a} active + {b} IR). Then you will see your team categories, alerts and open trades here.",
@@ -2203,7 +2190,12 @@ const EN = {
   "Procenat na malom broju šuteva skoro ne utiče na tim.": "A percentage on very few shots barely affects the team.",
   "mali obim": "low volume",
   "Dobijaš − Daješ, iz tvoje perspektive": "You get − You give, from your perspective",
-  "Otvoren deljeni trejd, prikazan iz tvog ugla.": "Shared trade opened, shown from your side.",
+  "Otvoren deljeni trejd, onako kako je poslat.": "Shared trade opened, exactly as it was sent.",
+  "Gledaš kao: {n}": "Viewing as: {n}",
+  "Gledaš kao": "Viewing as",
+  "Vrati na moj tim": "Back to my team",
+  "Izaberi tim": "Pick a team",
+  "{n} (moj tim)": "{n} (my team)",
   "Dodaj u moj tim": "Add to my team",
   "{n} nije na tvom rosteru.": "{n} is not on your roster.",
   "Maksimalan broj igrača u timu ({n}). Izbaci nekoga ili ga prebaci na IR da bi dodao novog.": "Maximum number of players on the team ({n}). Drop someone or move them to IR to add a new one.",
@@ -3428,7 +3420,6 @@ function bindScope(scope) {
     state.history = [];
     state.punt = new Set();
   } else {
-    state.rosters = { my: lg.roster, opps: lg.opps, oppSel: lg.oppSel };
     state.history = lg.history;
     state.punt = new Set(lg.punt || []);
     profile.lastLeagueId = lg.id;
@@ -3440,9 +3431,38 @@ function bindScope(scope) {
   state.gameLogs = new Map();
 }
 
+/** Rosteri radnog prostora. Uvezena liga, Analiza trejda: tab može da gleda trejd kao drugi tim (tab.me), pa se ligi na KOPIJI promeni
+    "moj tim" (state.rosters.viewAs); sačuvana liga i moj tim u njoj ostaju isti, a protivnik se tada pamti u tabu. */
+function bindRosters() {
+  const lg = currentLeague(); if (!lg) return;
+  const tab = activeTab(), other = state.view === 'league' && state.page === 'trade' && isSynced(lg) && tab.me != null && tab.me !== lg.import.myTid && lg.opps[`e${tab.me}`];
+  const as = other ? { ...lg, import: { ...lg.import }, opps: { ...lg.opps }, teamState: null, note: '' } : null;
+  if (as) asMyTeam(as, tab.me);
+  state.rosters = { my: (as || lg).roster, opps: (as || lg).opps, oppSel: as ? (as.opps[tab.opp] ? tab.opp : null) : lg.oppSel, viewAs: as };
+}
+/** Liga iz ugla tima sa leve strane Analize (moj tim, ili onaj koji je izabran u tabu) */
+const viewLeague = () => state.rosters?.viewAs || currentLeague();
+/** Izabrani protivnik; tab koji pamti svog protivnika pamti i promenu */
+function setOpp(key) {
+  const tab = activeTab();
+  state.rosters.oppSel = key || null;
+  if (state.balance) state.balance.opp = { drops: [], waivers: [] };
+  if (state.rosters.viewAs || tab.opp) { tab.opp = key || null; persistTrades(); }
+  saveRosters();
+}
+/** Tim sa leve strane za ovaj tab (tid iz uvoza); moj tim je podrazumevan */
+function setViewTeam(tid) {
+  const lg = currentLeague(), tab = activeTab(), opp = state.rosters.oppSel;
+  tab.me = tid === lg.import.myTid ? null : tid;
+  state.balance.my = { drops: [], waivers: [] };
+  tab.opp = opp; bindRosters();
+  if (!state.rosters.opps[opp]) setOpp(null); else { state.rosters.oppSel = opp; saveRosters(); }
+  persistTrades();
+}
+
 /* Čuvanje ide u aktivnu ligu; u brzom poređenju se ništa ne čuva */
 function saveRosters() {
-  const lg = currentLeague(); if (!lg) return;
+  const lg = currentLeague(); if (!lg || state.rosters.viewAs) return; // pogled drugog tima se nikad ne upisuje u ligu
   lg.roster = state.rosters.my; lg.opps = state.rosters.opps; lg.oppSel = state.rosters.oppSel;
   touchLeague(lg); saveProfile();
 }
@@ -3496,8 +3516,9 @@ function activateTab(id) {
   s.active = tab.id;
   state.teams = tab.teams;
   state.balance = tab.balance;
+  bindRosters();
   delete tab.mix; // stari tabovi iz Pronađi trejd (mešavina perioda više ne postoji u analizi): otvaraju se na izabranom periodu
-  if (tab.opp && state.rosters?.opps?.[tab.opp] && state.rosters.oppSel !== tab.opp) { state.rosters.oppSel = tab.opp; saveRosters(); } // tab iz Pronađi trejd pamti protivnika
+  if (tab.opp && !state.rosters?.viewAs && state.rosters?.opps?.[tab.opp] && state.rosters.oppSel !== tab.opp) { state.rosters.oppSel = tab.opp; saveRosters(); } // tab iz Pronađi trejd pamti protivnika
   setQuickTeam(tab);
 }
 /** Bez lige: moj tim iz Pronađi trejd (samo za taj tab, ništa se ne čuva u rosterima) */
@@ -3671,7 +3692,12 @@ function applyRoute() {
     // trejd iz linka (#per=…&t=…): novi tab ili prebacivanje na isti; postojeći tabovi se ne gaze
     const hp = new URLSearchParams(location.hash.slice(1));
     // deljeni link (s=1): obrađuje ga aplikacija (prepoznavanje lige, izbor lige, ugao primaoca)
-    if (hp.get('s') === '1') { location.replace(new URL(EMBED.app, location.href).href + location.hash); return; }
+    if (hp.get('s') === '1') {
+      const own = ownTrade(hp);
+      if (own?.scope !== 'quick') { location.replace(new URL(EMBED.app, location.href).href + location.hash); return; }
+      activateTab(own.tab); state.histView = null;
+      hp.delete('t');
+    }
     if (hp.get('so') === '1') { state.sharedOpen = true; history.replaceState(null, '', location.pathname + location.search); }
     if (hp.has('t')) {
       const lists = hp.get('t').split('|').map(ids);
@@ -3687,9 +3713,8 @@ function applyRoute() {
       const tb = activeTab();
       if (hp.has('d')) { const [md, od] = hp.get('d').split('|').map(ids); state.balance.my = { drops: md || [], waivers: [] }; state.balance.opp = { drops: od || [], waivers: [] }; }
       if (hp.has('m')) { tb.myTeam = ids(hp.get('m')); setQuickTeam(tb); }
-      history.replaceState(null, '', location.pathname + location.search);
     }
-    persistTrades();
+    saveState();
     render();
     return;
   }
@@ -3700,8 +3725,14 @@ function applyRoute() {
     history.replaceState(null, '', location.hash.replace(/&addleague=1/, ''));
     setTimeout(openAddLeague, 0);
   }
-  if (hp.get('s') === '1') { handleSharedLink(hp); return; }
-  let r = parseRoute() || defaultRoute();
+  let r = parseRoute();
+  if (hp.get('s') === '1') { // trejd u adresi: moj otvara svoj tab, tuđ ide na izbor lige
+    const own = ownTrade(hp);
+    if (!own) { handleSharedLink(hp); return; }
+    tradeStoreGet().scopes[own.scope].active = own.tab;
+    r = own.scope === 'quick' ? { view: 'quick' } : { view: 'league', id: own.scope, page: 'trade' };
+  } else if (r?.view === 'league' && hp.get('t')?.length > 1 && !profile?.leagues.some(l => l.id === r.id)) { handleSharedLink(hp); return; } // stara adresa iz tuđe lige: trejd se ne gubi
+  r = r || defaultRoute();
   if (r.view === 'league' && !profile?.leagues.some(l => l.id === r.id)) r = { view: 'home' };
   // Brzo poređenje živi na javnoj početnoj: trejd iz linka ide u njen tab, pa prelazak tamo
   if (r.view === 'quick' && !addLeague) {
@@ -3779,7 +3810,7 @@ function handleSharedLink(hp) {
   state.pendingKeep = keep;
 }
 
-/** Otvori deljeni trejd u novom tabu izabrane lige (ili brzog poređenja). Strane se okreću po rosteru te lige. */
+/** Otvori deljeni trejd u novom tabu izabrane lige (ili brzog poređenja), sa stranama kako je poslat; okreće ga samo Zameni strane. */
 function openSharedIn(scope, lists, keep = false) {
   closeModal();
   const sentF = state.pendingFormat; state.pendingFormat = null;
@@ -3787,24 +3818,23 @@ function openSharedIn(scope, lists, keep = false) {
   if (scope === 'quick' && sentF) setQuickFormat(sentF); // bez lige: format iz linka
   state.view = scope === 'quick' ? 'quick' : 'league';
   document.body.dataset.view = state.view;
+  state.page = scope === 'quick' ? state.page : 'trade';
   bindScope(scope);
   const lg = currentLeague();
-  // moji igrači su u "Daješ" -> moj trejd, bez okretanja; keep (iz mog brzog poređenja): nikad se ne okreće
-  const own = keep || (lg ? shareMatch(lg, lists).own : false);
-  const oriented = own ? lists : [lists[GET], lists[GIVE]];
+  const own = keep || (lg ? shareMatch(lg, lists).own : false); // moj trejd: bez obaveštenja da je deljen
   const s = scopeTabs();
   const key = lists2 => lists2.map(l => [...l].sort().join(',')).join('|');
-  const same = s.tabs.find(tb => key(tb.teams.map(x => x.ids)) === key(oriented));
+  const same = s.tabs.find(tb => key(tb.teams.map(x => x.ids)) === key(lists));
   if (same) activateTab(same.id); // isti trejd je već otvoren: samo ga prikaži
   else {
-    addTab(oriented, null, { shared: true });
+    addTab(lists, null, { shared: true });
     s.tabs = s.tabs.filter(x => x.id === s.active || tabHasPlayers(x)); // prazni tabovi nemaju svrhu
     persistTrades();
   }
   state.sharedOpen = !own;
-  // slobodno mesto iz linka važi samo za ovaj tab i samo kad trejd nije okrenut (to je pošiljaočevo mesto)
+  // slobodno mesto iz linka važi samo za ovaj tab
   const ps = state.pendingSpot; state.pendingSpot = null;
-  if (ps && own && !same) { const tb = activeTab(); tb.spotMode = ps.mode; if (ps.w.length) state.balance.my.waivers = [...ps.w]; persistTrades(); }
+  if (ps && !same) { const tb = activeTab(); tb.spotMode = ps.mode; if (ps.w.length) state.balance.my.waivers = [...ps.w]; persistTrades(); }
   // u ligi važi format lige; ako je trejd poslat za drugi format, tab to pamti (jedan red iznad rezultata)
   if (lg && sentF && !sameFormat(sentF, leagueFormatOf(lg))) { activeTab().sentFormat = encodeFormat(sentF); persistTrades(); }
   // isti igrač ne može biti na obe strane
@@ -3818,17 +3848,31 @@ function openSharedIn(scope, lists, keep = false) {
   window.scrollTo(0, 0);
 }
 
-/** Link sadrži samo trejd: per=period, t=daješ|dobijaš (isti format kao ranije, stari linkovi rade). */
-function saveState() {
-  persistTrades();
-  if (EMBED) return; // ugrađen alat ne menja adresu javne stranice
-  const q = new URLSearchParams();
-  q.set('per', state.period);
-  q.set('t', state.teams.map(tm => tm.ids.join(',')).join('|'));
-  if (LANG === 'en') q.set('lang', 'en'); // primalac linka vidi isti jezik
-  if (state.view === 'home') return;
-  if (state.view === 'league' && state.page !== 'trade') { q.delete('t'); }
-  history.replaceState(null, '', `#${routeToken()}&${q.toString().replace(/%7C/gi, '|').replace(/%2C/gi, ',')}`);
+/** Čuva trejd i osvežava adresu */
+function saveState() { persistTrades(); syncAddress(); }
+/** Adresa. Otvoren trejd: ista kao Kopiraj link (shareURL), a koji je to moj tab i liga pamti browser uz adresu (history.state.at),
+    pa osvežavanje i Nazad vraćaju baš taj trejd, bez pitanja. Ostale stranice i prazan trejd: ruta i period. */
+function syncAddress() {
+  if (state.view === 'home' || (EMBED && (EMBED.mini || EMBED.finder || EMBED.targets))) return;
+  const trade = (EMBED || state.page === 'trade') && tabHasPlayers(activeTab());
+  const lang = LANG === 'en' ? '&lang=en' : '';
+  const url = trade ? shareURL() : EMBED ? location.pathname + location.search : `#${routeToken()}&per=${state.period}${lang}`;
+  const at = trade ? { scope: state.scope, tab: activeTab().id } : null, cur = history.state?.at || null;
+  if (new URL(url, location.href).href === location.href && cur?.scope === at?.scope && cur?.tab === at?.tab) return;
+  history.replaceState({ ...(history.state || {}), at }, '', url);
+}
+/** Adresa sa trejdom (s=1) koji je već moj: { scope, tab }. Prvo ono što browser pamti uz adresu, pa isti trejd u nekom mom tabu
+    (poslednja liga prva). null: tuđ link, ide na izbor lige. */
+function ownTrade(hp) {
+  const okScope = id => id === 'quick' || profile?.leagues.some(l => l.id === id);
+  const st = tradeStoreGet().scopes, at = history.state?.at;
+  if (at && okScope(at.scope) && st[at.scope]?.tabs?.some(x => x.id === at.tab)) return at;
+  if (hp.get('mv') === '1') return null; // trejd iz brzog poređenja tek treba da pređe u ligu
+  const key = lists => [GIVE, GET].map(i => [...(lists[i] || [])].sort().join(',')).join('|');
+  const want = key((hp.get('t') || '|').split('|').map(ids));
+  const order = [...new Set([...(EMBED ? ['quick'] : []), profile?.lastLeagueId, ...(profile?.leagues || []).map(l => l.id), 'quick'])].filter(id => id && okScope(id));
+  for (const scope of order) { const tab = (st[scope]?.tabs || []).find(tb => tabHasPlayers(tb) && key(tb.teams.map(x => x.ids)) === want); if (tab) return { scope, tab: tab.id }; }
+  return null;
 }
 
 /** Aktivni tab opsega; adresa (osvežavanje stranice) nosi trejd aktivnog taba. Period je zajednički. */
@@ -3836,7 +3880,7 @@ function loadState() {
   const hash = new URLSearchParams(EMBED ? '' : location.hash.slice(1));
   const period = hash.get('per') || tradeStoreGet().period;
   activateTab(scopeTabs().active);
-  if (hash.has('t')) {
+  if (hash.has('t') && hash.get('s') !== '1') { // s=1: trejd je već u svom tabu
     const lists = hash.get('t').split('|').map(ids);
     state.teams.forEach((tm, i) => { tm.ids = [...new Set(lists[i] || [])]; });
   }
@@ -4185,7 +4229,8 @@ function render() {
   linkBudget = { page: 0, cards: new Set() };
   if (!EMBED) $('#backbar').innerHTML = state.view === 'league' ? backbarHTML() : '';
   if (state.view === 'league' && state.page !== 'trade') { renderPage(); restoreFocus(focused, caret); return; }
-  autoOppForSynced();
+  bindRosters();
+  autoTeamsForSynced();
   renderTradeTabs();
   const totals = state.teams.map(teamTotals);
   const cmp = FMT().compareSides(totals);
@@ -4199,6 +4244,7 @@ function render() {
   renderRosterSection('my');
   renderRosterSection('opp');
   restoreFocus(focused, caret);
+  syncAddress(); // slobodno mesto, format i period su deo linka
 }
 /** Vrati fokus pretrage posle re-rendera */
 function restoreFocus(focused, caret) {
@@ -5035,22 +5081,27 @@ function applyImport(lg, parsed, myTid) {
   if (!lg.opps[lg.oppSel]) lg.oppSel = null;
   if (me) lg.teamName = me.name;
   lg.standings = { rank: me?.seed || null, record: me ? standTxt(me, isPointsType(parsed.format?.scoringType || leagueFormatOf(lg).scoringType)) : '', playoffTeams: parsed.playoffTeams || null, playoffWeek: parsed.playoffWeek || null, updated: now };
-  if (currentLeague() === lg) state.rosters = { my: lg.roster, opps: lg.opps, oppSel: lg.oppSel };
+  if (currentLeague() === lg) bindRosters();
   touchLeague(lg); saveProfile();
 }
 /** Promena "mog tima" u uvezenoj ligi: moj roster postaje protivnik i obrnuto */
 function setMyImportTeam(lg, tid) {
+  if (!asMyTeam(lg, tid)) return;
+  if (currentLeague() === lg) bindRosters();
+  touchLeague(lg); saveProfile();
+}
+/** Samo zamena u objektu lige, bez čuvanja (Analiza trejda je radi i na kopiji, za pogled drugog tima) */
+function asMyTeam(lg, tid) {
   const imp = lg.import;
   const tm = imp?.teams.find(x => x.tid === tid);
-  if (!tm || imp.myTid === tid) return;
+  if (!tm || imp.myTid === tid) return false;
   if (imp.myTid != null) lg.opps[`e${imp.myTid}`] = { ...lg.roster, name: imp.teams.find(x => x.tid === imp.myTid)?.name || lg.roster.name };
   lg.roster = lg.opps[`e${tid}`] || emptyRoster(tm.name);
   delete lg.opps[`e${tid}`];
   if (lg.oppSel === `e${tid}`) lg.oppSel = null;
   imp.myTid = tid; lg.teamName = tm.name;
   lg.standings = { ...(lg.standings || {}), rank: tm.seed || null, record: standTxt(tm, isPointsType(leagueFormatOf(lg).scoringType)) };
-  if (currentLeague() === lg) state.rosters = { my: lg.roster, opps: lg.opps, oppSel: lg.oppSel };
-  touchLeague(lg); saveProfile();
+  return true;
 }
 
 /* ---------- Sinhronizacija (bez stalnog povlačenja: pri otvaranju ako je starije od 10 min, ili dugmetom) ---------- */
@@ -5221,7 +5272,7 @@ const projAvail = (p, out = 0) => {
 };
 /** Procena plasmana posle trejda: [{ key, c, before, after }] (+ gone: imena igrača van do kraja sezone) ili null (nema uvoza, rasporeda ili trejda).
     Isti igrači kao u tabeli kategorija: Daješ + koga izbacujem, Dobijaš + slobodno mesto po izboru (realna zamena, izabran igrač ili ništa). */
-function rankProjection(lg = currentLeague()) {
+function rankProjection(lg = viewLeague()) {
   if (!lg?.import?.teams?.length || isPointsFmt() || lg.import.myTid == null || !state.schedule) return null;
   const teams = lg.import.teams.filter(x => x.vals);
   if (teams.length < 2 || !teams.some(x => x.tid === lg.import.myTid) || (!giveIds().length && !getIds().length)) return null;
@@ -5314,7 +5365,7 @@ const fmtVal = v => (v == null ? '-' : `${v < -0.05 ? '−' : '+'}${Math.abs(v).
 
 /* ---------- Kontekst cele lige za izveštaj i tekst za AI (samo uvezene lige) ---------- */
 /** { me, opp, teams (po tabeli), ranks { tid: { kat: mesto } }, cats, leaders, pts, pfRank, val } ili null */
-function leagueCtx(lg = currentLeague()) {
+function leagueCtx(lg = viewLeague()) {
   if (!isSynced(lg) || !lg.import.teams?.length) return null;
   const imp = lg.import, all = imp.teams;
   const me = all.find(x => x.tid === imp.myTid) || null;
@@ -5903,7 +5954,7 @@ function pasteSave(more) {
     lg.teamName = f.data.name;
   } else lg.opps[`p${uid()}`] = { name: f.data.name, players, updated: now };
   if (!lg.import) lg.import = { source: 'paste' };
-  if (currentLeague() === lg) state.rosters = { my: lg.roster, opps: lg.opps, oppSel: lg.oppSel };
+  if (currentLeague() === lg) bindRosters();
   touchLeague(lg); saveProfile();
   pasteFlow = null;
   ensurePlayers(list, poolRawMap(f.pool, list)).then(() => render());
@@ -5951,7 +6002,7 @@ function renderBanner() {
   const el = $('#banner');
   const sentF = currentLeague() && activeTab()?.sentFormat ? decodeFormat(activeTab().sentFormat) : null;
   const notice = (sentF ? `<div class="banner info"><span>${t('Trejd je poslat za {a}, prikazan u formatu tvoje lige ({b}).', { a: esc(formatShort(sentF)), b: esc(formatShort(activeFormat())) })}</span><button type="button" class="x" data-action="sentfmt-close" aria-label="${t('Zatvori')}">✕</button></div>` : '')
-    + (state.sharedOpen ? `<div class="banner info"><span>🔗 ${t('Otvoren deljeni trejd, prikazan iz tvog ugla.')}</span><button type="button" class="x" data-action="shared-close" aria-label="${t('Zatvori')}">✕</button></div>` : '')
+    + (state.sharedOpen ? `<div class="banner info"><span>🔗 ${t('Otvoren deljeni trejd, onako kako je poslat.')}</span><button type="button" class="x" data-action="shared-close" aria-label="${t('Zatvori')}">✕</button></div>` : '')
     + (state.notice ? `<div class="banner ok"><span>✔ ${esc(t(state.notice))}</span>${state.noticeLink && !EMBED ? linkHTML(state.noticeLink, { cls: 'linkbtn' }) : ''}<button type="button" data-action="notice-close">${t('U redu')}</button></div>` : '');
   if (!state.error) { el.innerHTML = notice; return; }
   el.innerHTML = state.stale
@@ -5964,8 +6015,9 @@ const puntNote = () => (state.punt.size ? ` · <span class="punt-note">${t('punt
 function renderTradeWarn() {
   const plan = state.rosters.my.players.length ? rosterPlan('my') : null;
   const miss = plan ? plan.missingDrops : 0;
-  $('#tradewarn').innerHTML = miss > 0
-    ? `<div class="banner warn"><span>⚖ ${t('Neravnomeran trejd: izaberi koga izbacuješ ({n}) u kartici Daješ, dotle rezultat nije realan.', { n: miss })}</span></div>` : '';
+  const as = state.rosters.viewAs;
+  $('#tradewarn').innerHTML = (as ? `<div class="banner info"><span>👁 ${t('Gledaš kao: {n}', { n: `<b>${esc(as.teamName)}</b>` })}</span><button type="button" data-action="view-mine">${t('Vrati na moj tim')}</button></div>` : '') + (miss > 0
+    ? `<div class="banner warn"><span>⚖ ${t('Neravnomeran trejd: izaberi koga izbacuješ ({n}) u kartici Daješ, dotle rezultat nije realan.', { n: miss })}</span></div>` : '');
 }
 
 /** Srpski oblik reči "kategorija" uz broj */
@@ -6018,8 +6070,8 @@ function renderScore(totals, cmp) {
       // Brzo poređenje: ništa se ne čuva; deljenje linka i zamena strana
       ? `<div class="score-actions"><button type="button" class="linkbtn" data-action="swap-sides" title="${esc(t('Daješ postaje Dobijaš i obrnuto'))}">⇄ ${t('Zameni strane')}</button><button type="button" class="linkbtn" data-action="share">🔗 ${t('Kopiraj link')}</button></div>
         ${profile?.leagues?.length ? `<div class="score-actions"><button type="button" class="btn" data-action="open-in-league">${t('Otvori ovaj trejd u mojoj ligi')} →</button></div>` : ''}`
-      : `<div class="score-actions"><button type="button" class="linkbtn" data-action="save-trade" title="${t('Čuva samo ideju u Istoriju; rosteri se ne menjaju')}">★ ${t('Sačuvaj ideju')}</button><button type="button" class="linkbtn" data-action="share">🔗 ${t('Kopiraj link')}</button></div>
-    ${rosterLocked() ? offerActionsHTML() : `<div class="score-actions"><button type="button" class="btn ok" data-action="trade-done" title="${t('Tek ovo menja sačuvane rostere')}">✔ ${t('Trejd se dogodio')}</button></div>`}`}`;
+      : `<div class="score-actions"><button type="button" class="linkbtn" data-action="save-trade" title="${t('Čuva samo ideju u Istoriju; rosteri se ne menjaju')}">★ ${t('Sačuvaj ideju')}</button><button type="button" class="linkbtn" data-action="swap-sides" title="${esc(t('Daješ postaje Dobijaš i obrnuto'))}">⇄ ${t('Zameni strane')}</button><button type="button" class="linkbtn" data-action="share">🔗 ${t('Kopiraj link')}</button></div>
+    ${state.rosters.viewAs ? '' : rosterLocked() ? offerActionsHTML() : `<div class="score-actions"><button type="button" class="btn ok" data-action="trade-done" title="${t('Tek ovo menja sačuvane rostere')}">✔ ${t('Trejd se dogodio')}</button></div>`}`}`;
 }
 
 function avatarHTML(p) {
@@ -6237,7 +6289,7 @@ function playerRow(p, ti, kind = 'recv') {
   const slot = SLOT_LABEL[kind];
   const mine = ti === GIVE && rosterIds(state.rosters.my).includes(p.id);
   const opp = ti === GET && rosterIds(rosterOf('opp')).includes(p.id);
-  const tags = slot ? [slot] : mine ? [{ text: 'Moj tim', cls: 'tag-mine' }] : opp ? [{ text: esc(rosterOf('opp').name), cls: 'tag-mine', raw: true }] : [];
+  const tags = slot ? [slot] : mine ? [state.rosters.viewAs ? { text: esc(state.rosters.viewAs.teamName), cls: 'tag-mine', raw: true } : { text: 'Moj tim', cls: 'tag-mine' }] : opp ? [{ text: esc(rosterOf('opp').name), cls: 'tag-mine', raw: true }] : [];
   if (!slot && irBoundIds(ti === GET ? 'my' : 'opp').includes(p.id)) tags.push({ text: 'ide na IR', cls: 'tag-ir' }); // povređeni ide na IR primaoca, kao na kartici
   return playerRowHTML(p, { tags, sign: kind === 'd' ? '−' : '',
     actions: `<button class="rm" type="button" data-action="remove" data-team="${ti}" data-id="${p.id}" aria-label="${t('Ukloni')} ${esc(p.name)}">✕</button>` });
@@ -6392,7 +6444,7 @@ function slotInputHTML(kind, which, wrapCls = 'balance top') {
 }
 
 /** Podnaslov strane (ime protivnika kad je izabran) */
-const sideSubtitle = ti => (ti === GET && rosterOf('opp') ? t('Protivnik: {n}', { n: rosterOf('opp').name }) : SIDES[ti].sub);
+const sideSubtitle = ti => (ti === GET && rosterOf('opp') ? t('Protivnik: {n}', { n: rosterOf('opp').name }) : ti === GIVE && state.rosters?.viewAs ? state.rosters.viewAs.teamName : SIDES[ti].sub);
 /** Upozorenja ispod strane trejda: igrač nije na rosteru koji ga daje */
 /** Dugme za dodavanje na roster; kad nema mesta, izgleda neaktivno, a hover/tap pokazuje zašto */
 function addButtonHTML({ action, kind = 'my', id = '', label, n = 1, cls = 'linkbtn addmy' }) {
@@ -6404,6 +6456,10 @@ const addMyButton = id => addButtonHTML({ action: 'add-to-my', id, label: t('Dod
 
 function tradeWarnings(ti) {
   if (EMBED) return ''; // javna početna: bez rostera, nema upozorenja o rosteru
+  if (ti === GIVE && state.rosters.viewAs) {
+    const r = state.rosters.my, off = giveIds().filter(id => !rosterIds(r).includes(id));
+    return off.length ? `<div class="card-warn">⚠ ${t('Nije na rosteru {team}: {list}', { team: esc(r.name), list: off.map(id => esc(state.byId.get(id)?.name || id)).join(', ') })}</div>` : '';
+  }
   if (ti === GIVE) {
     // Daješ: igrač koji nije na mom rosteru ne utiče na Moj tim; ponudi da ga dodam
     const mine = new Set(rosterIds(state.rosters.my));
@@ -6448,22 +6504,37 @@ function lowVolume(c, totals) {
   return totals.some(tot => tot.counted > 0 && tot.sum[c.att] < c.lowVol);
 }
 
-/** Povezana liga: protivnik je tim čiji roster ima sve igrače koje dobijam (izveštaj i AI tekst tako uvek imaju njegov roster i plasman) */
-let autoOppKey = null; // proverava se samo kad se promene igrači koje dobijam (ručno "Izaberi protivnika" ostaje prazno)
-function autoOppForSynced() {
-  const lg = currentLeague();
-  if (!isSynced(lg) || !getIds().length) return;
-  const ids = getIds();
-  const key = `${lg.id}:${ids.join(',')}`;
-  if (key === autoOppKey) return;
-  autoOppKey = key;
-  const cur = rosterOf('opp');
-  if (cur && ids.every(id => rosterIds(cur).includes(id))) return;
-  const hits = Object.entries(state.rosters.opps).filter(([, r]) => ids.every(id => rosterIds(r).includes(id)));
-  if (hits.length !== 1) return;
-  state.rosters.oppSel = hits[0][0];
-  if (state.balance) state.balance.opp = { drops: [], waivers: [] };
-  saveRosters();
+/** Povezana liga: leva strana je tim čiji su svi igrači iz Daješ, a protivnik tim čiji su svi igrači iz Dobijaš (procena, izveštaj i AI tekst
+    tako uvek imaju prave rostere). Proverava se samo kad se igrači promene (tab.auto), pa ručni izbor tima ostaje i posle osvežavanja. */
+const autoKeyOf = () => state.teams.map(tm => tm.ids.join(',')).join('|');
+function autoTeamsForSynced() {
+  const lg = currentLeague(), tab = activeTab(), key = autoKeyOf();
+  if (!isSynced(lg) || tab.auto === key) return;
+  tab.auto = key;
+  const has = (r, ids) => ids.every(id => rosterIds(r).includes(id));
+  const give = giveIds(), get = getIds();
+  if (give.length && !has(state.rosters.my, give)) {
+    const hits = has(lg.roster, give) ? [lg.import.myTid] : lg.import.teams.map(x => x.tid).filter(tid => lg.opps[`e${tid}`] && has(lg.opps[`e${tid}`], give));
+    if (hits.length === 1) setViewTeam(hits[0]);
+  }
+  if (get.length && !(rosterOf('opp') && has(rosterOf('opp'), get))) {
+    const hits = Object.keys(state.rosters.opps).filter(k => has(state.rosters.opps[k], get));
+    if (hits.length === 1) setOpp(hits[0]);
+  }
+  persistTrades();
+}
+/** Daješ <-> Dobijaš u istom tabu, zajedno sa otpuštanjima; u uvezenoj ligi menjaju mesta i timovi, pa se vidi ugao protivnika */
+function swapSides() {
+  const lg = currentLeague(), tab = activeTab(), a = giveIds(), b = getIds(), bal = state.balance;
+  const left = isSynced(lg) ? state.rosters.viewAs?.import.myTid ?? lg.import.myTid : null, right = left != null && state.rosters.oppSel;
+  const my = { drops: [...bal.opp.drops], waivers: [] }, opp = { drops: [...bal.my.drops], waivers: [] };
+  state.teams[GIVE].ids = [...b]; state.teams[GET].ids = [...a];
+  if (right) {
+    setViewTeam(lg.import.teams.find(x => `e${x.tid}` === right).tid);
+    setOpp(`e${left}`);
+    tab.auto = autoKeyOf();
+  }
+  bal.my = my; bal.opp = opp;
 }
 function renderCompare(totals, cmp) {
   const el = $('#compare');
@@ -6596,7 +6667,7 @@ function myTeamProfile() {
 }
 
 /** Situacija tima: izabrano stanje ima prednost; ako nije izabrano, procena iz tabele (mesto / skor / plejof) */
-function teamSituation(lg = currentLeague()) {
+function teamSituation(lg = viewLeague()) {
   if (!lg) return null;
   const st = lg.standings || {}, teams = lg.teams || 0;
   let inferred = null, inPO = null, pct = null;
@@ -7452,7 +7523,7 @@ function teamProfile(myIds) {
 
 /** 4.1 Uputstvo za AI, sastavljeno iz aktivne lige */
 function aiInstructions(uneven) {
-  const lg = currentLeague();
+  const lg = viewLeague();
   const plan = lg ? rosterPlan('my') : null;
   const sp = slotPlan('my');
   // "predloži koga da izbacim" samo kad izbacivanje treba, a nije izabrano (ili roster nije unet)
@@ -7554,7 +7625,7 @@ function aiInstructions(uneven) {
 /** Ceo tekst za AI. shortRosterNews: vesti za igrače sa rostera samo naslov i datum (kad je tekst predugačak). */
 function buildAIText(shortRosterNews = false) {
   syncCats(); // kolone po formatu aktivne lige (ako tekst nastaje van prikaza)
-  const lg = currentLeague(), pts = isPointsFmt();
+  const lg = viewLeague(), pts = isPointsFmt();
   const totals = state.teams.map(teamTotals);
   const cmp = FMT().compareSides(totals);
   const sp = slotPlan('my');
@@ -7857,16 +7928,20 @@ function rosterTableHTML(kind, plan) {
   // ⇄: igrač odmah ide gore u trejd (moj tim -> Daješ, protivnik -> Dobijaš)
   const trBtn = id => (kind === 'my' || kind === 'opp') && !takenIds().has(id)
     ? `<button class="mini trade" type="button" data-action="r-trade" data-kind="${kind}" data-id="${id}" title="${esc(kind === 'my' ? t('Ubaci u Daješ') : t('Ubaci u Dobijaš'))}" aria-label="${esc(kind === 'my' ? t('Ubaci u Daješ') : t('Ubaci u Dobijaš'))}">⇄<span class="tlabel">${t('Trejduj')}</span></button>` : '';
+  // igrač koji je u trejdu (Odlazi, Dolazi): na istom mestu ✕ koji ga vadi iz trejda; →IR i brisanje sa rostera čekaju da izađe iz trejda
+  const acts = (id, toIr) => (takenIds().has(id)
+    ? `<button class="mini trade off" type="button" data-action="remove" data-team="${giveIds().includes(id) ? GIVE : GET}" data-id="${id}" title="${esc(t('Izbaci iz trejda'))}" aria-label="${esc(`${t('Izbaci iz trejda')}: ${P(id)?.name || id}`)}">✕<span class="tlabel">${t('Izbaci')}</span></button>`
+    : trBtn(id) + irBtn(id, toIr) + rm(id));
   const outSet = new Set(plan.outIds), dropSet = new Set(plan.dropsRemove || []);
   // Pregled: igrači koji ostaju na svojim mestima (sačuvani redosled), a dole redom
   // ODLAZI, IZBAČEN, DOLAZI, WAIVER. U prikazu "Sačuvan roster" plan je prazan, pa svi ostaju na mestu.
   const stay = [], leaving = [], dropped = [];
-  const irRow = id => P(id) && rosterRow(P(id), kind, { tags: [{ text: 'IR', cls: 'tag-ir' }], cls: 'ir', actions: trBtn(id) + irBtn(id, false) + rm(id), saved: true, ir: true });
+  const irRow = id => P(id) && rosterRow(P(id), kind, { tags: [{ text: 'IR', cls: 'tag-ir' }], cls: 'ir', actions: acts(id, false), saved: true, ir: true });
   for (const id of sortIds(kind, plan.activeBefore)) {
     const p = P(id); if (!p) continue;
     if (outSet.has(id)) leaving.push({ id, ir: false });
     else if (dropSet.has(id)) dropped.push({ id, ir: false });
-    else stay.push(rosterRow(p, kind, { actions: trBtn(id) + irBtn(id, true) + rm(id), saved: true }));
+    else stay.push(rosterRow(p, kind, { actions: acts(id, true), saved: true }));
   }
   const irStay = [];
   for (const id of sortIds(kind, plan.irIds.filter(id => !(plan.irIn || []).includes(id)))) {
@@ -7881,11 +7956,11 @@ function rosterTableHTML(kind, plan) {
   }
   const moved = (list, text) => list.map(({ id, ir }) => P(id) && rosterRow(P(id), kind, {
     tags: [...(ir ? [{ text: 'IR', cls: 'tag-ir' }] : []), { text, cls: 'tag-out' }], cls: `leaving ${ir ? 'ir' : ''}`,
-    actions: irBtn(id, !ir) + rm(id), saved: true, ir })).filter(Boolean);
+    actions: acts(id, !ir), saved: true, ir })).filter(Boolean);
   rows.push(...moved(leaving, 'Odlazi'), ...moved(dropped, 'Izbačen'));
   for (const id of plan.incoming) {
     const p = P(id); if (!p) continue;
-    rows.push(rosterRow(p, kind, { tags: [{ text: 'Dolazi', cls: 'tag-in' }, ...((plan.irIn || []).includes(id) ? [{ text: 'ide na IR', cls: 'tag-ir' }] : [])], cls: 'arriving' }));
+    rows.push(rosterRow(p, kind, { tags: [{ text: 'Dolazi', cls: 'tag-in' }, ...((plan.irIn || []).includes(id) ? [{ text: 'ide na IR', cls: 'tag-ir' }] : [])], cls: 'arriving', actions: acts(id) }));
   }
   for (const id of plan.waivers) {
     const p = P(id); if (!p) continue;
@@ -7952,8 +8027,9 @@ function renderRosterSection(kind) {
   const open = isSplit() || (kind === 'my' ? state.ui.myOpen : state.ui.oppOpen);
   const r = rosterOf(kind);
   // split: izabran protivnik se bira u zaglavlju, da igrači oba tima počinju u istoj visini
-  const inTitle = kind === 'opp' && r && isSplit();
-  const head = kind === 'opp' && !inTitle ? oppPickerHTML() : '';
+  const pick = kind === 'opp' ? r && oppSelectHTML() : isSynced() && myTeamSelectHTML(); // uvezena liga: i leva strana se bira
+  const inTitle = pick && isSplit();
+  const head = inTitle ? '' : kind === 'opp' ? oppPickerHTML() : pick ? `<div class="opp-pick">${pick}</div>` : '';
   // uvezene lige se same ažuriraju, pa nema ručnog uređivanja rostera
   const edit = !rosterLocked() && (r || kind === 'my') ? `<div class="edit-roster">${linkHTML('trade-edit-roster', { attrs: `data-kind="${kind}"`, label: `✎ ${kind === 'my' ? t('Uredi roster') : t('Uredi roster u Ligi')}` })}</div>` : '';
   let body = '', hint = '';
@@ -8000,7 +8076,7 @@ function renderRosterSection(kind) {
     }
   }
   el.innerHTML = `<details class="card fold" data-fold="${kind}" ${open ? 'open' : ''}>
-    <summary><span>${KINDS[kind].title}${inTitle ? `: ${oppSelectHTML()}` : kind === 'opp' && r ? `: ${esc(r.name)}` : ''}</span><span class="hint">${hint}</span></summary>
+    <summary><span>${kind === 'my' && state.rosters.viewAs ? t('Gledaš kao') : KINDS[kind].title}${inTitle ? `: ${pick}` : (kind === 'opp' || state.rosters.viewAs) && r ? `: ${esc(r.name)}` : ''}</span><span class="hint">${hint}</span></summary>
     <div class="fold-body">${head}${body}</div></details>`;
 }
 
@@ -8013,7 +8089,13 @@ const oppList = () => Object.entries(state.rosters.opps).sort((a, b) => a[1].nam
 function oppPickerHTML() {
   // Analiza: ovde se samo bira protivnik; timovi se dodaju, preimenuju i brišu na stranici Liga
   if (!oppList().length) return '';
-  return `<div class="opp-pick">${oppSelectHTML()}${state.rosters.oppSel ? linkHTML('trade-better') : ''}</div>`;
+  return `<div class="opp-pick">${oppSelectHTML()}${state.rosters.oppSel && !state.rosters.viewAs ? linkHTML('trade-better') : ''}</div>`;
+}
+/** Leva strana u uvezenoj ligi: moj tim (podrazumevano) ili bilo koji tim lige */
+function myTeamSelectHTML() {
+  const lg = currentLeague(), cur = viewLeague().import.myTid;
+  const list = [...lg.import.teams].sort((a, b) => (b.tid === lg.import.myTid) - (a.tid === lg.import.myTid) || a.name.localeCompare(b.name, 'sr'));
+  return `<select data-view-team aria-label="${t('Izaberi tim')}">${list.map(x => `<option value="${esc(String(x.tid))}" ${x.tid === cur ? 'selected' : ''}>${esc(x.tid === lg.import.myTid ? t('{n} (moj tim)', { n: x.name }) : x.name)}</option>`).join('')}</select>`;
 }
 function oppSelectHTML() {
   const sel = state.rosters.oppSel;
@@ -8372,8 +8454,8 @@ function shareURL() {
   if (LANG === 'en') q.set('lang', 'en');
   if (!EMBED?.mini) q.set('f', encodeFormat(activeFormat())); // format za koji je trejd poslat
   q.set('s', '1'); // oznaka: otvoreno preko deljenog linka
-  // i iz brzog poređenja link vodi u aplikaciju: ona prepozna ligu, pita gde da ga svrsta i okrene strane
-  const base = EMBED ? new URL(EMBED.app, location.href).href : `${location.origin}${location.pathname}`;
+  // link je adresa stranice na kojoj je trejd; /trade-analyzer/ tuđ trejd prosleđuje aplikaciji (prepoznaje ligu, pita gde da ga svrsta)
+  const base = EMBED?.mini ? new URL(EMBED.app, location.href).href : `${location.origin}${location.pathname}`;
   return `${base}#${q.toString().replace(/%7C/gi, '|').replace(/%2C/gi, ',')}`;
 }
 
@@ -8612,7 +8694,7 @@ const pmLink = (id, name) => `<button type="button" class="pm-link" data-pm="${i
 function playerOwner(id) {
   if (!currentLeague()) return null;
   const r = state.rosters || {};
-  if (r.my?.players.some(x => x.id === id)) return { kind: 'my', name: currentLeague()?.teamName || t('Moj tim') };
+  if (r.my?.players.some(x => x.id === id)) return { kind: 'my', name: viewLeague()?.teamName || t('Moj tim') };
   for (const [oid, o] of Object.entries(r.opps || {})) if (o.players.some(x => x.id === id)) return { kind: 'opp', name: o.name, opp: oid };
   return { kind: 'fa', name: t('Slobodan igrač') };
 }
@@ -8661,13 +8743,13 @@ function pmAddToTrade(id, side) {
   if (!inTrade) {
     openInAnalysis(side === GIVE ? [[id], []] : [[], [id]], { opp });
     // moj igrač u novoj analizi: protivnik prazan (korisnik ga bira)
-    if (!opp) { state.rosters.oppSel = null; saveRosters(); if (state.balance) state.balance.opp = { drops: [], waivers: [] }; persistTrades(); }
+    if (!opp) { setOpp(null); persistTrades(); }
   }
   else if (opp && side === GET) {
     const cur = state.rosters.oppSel;
     if (cur && cur !== opp) openInAnalysis([[], [id]], { opp });
     else {
-      if (!cur) { state.rosters.oppSel = opp; saveRosters(); }
+      if (!cur) setOpp(opp);
       if (!takenIds().has(id)) state.teams[GET].ids.push(id);
     }
   } else if (!takenIds().has(id)) state.teams[side].ids.push(id);
@@ -9012,8 +9094,8 @@ function searchResults(query, taken = takenIds(), prefer = null) {
 /** Za ključ pretrage: koje igrače nuditi prve i kojom oznakom */
 function searchPrefer(key) {
   const ds = key.match(/^(my|opp)-d$/);
-  if (ds) { const r = rosterOf(ds[1]); return r?.players.length ? { set: new Set(rosterIds(r)), label: ds[1] === 'my' ? t('Moj tim') : r.name } : null; }
-  if (key === String(GIVE)) return { set: new Set(rosterIds(state.rosters.my)), label: t('Moj tim') };
+  if (ds) { const r = rosterOf(ds[1]); return r?.players.length ? { set: new Set(rosterIds(r)), label: ds[1] === 'my' && !state.rosters.viewAs ? t('Moj tim') : r.name } : null; }
+  if (key === String(GIVE)) return { set: new Set(rosterIds(state.rosters.my)), label: state.rosters.viewAs?.teamName || t('Moj tim') };
   if (key === String(GET) && rosterOf('opp')) return { set: new Set(rosterIds(rosterOf('opp'))), label: rosterOf('opp').name };
   return null;
 }
@@ -9237,7 +9319,7 @@ state.back = (() => { try { return JSON.parse(sessionStorage.getItem('rs.back'))
 const pageKey = () => `${state.scope}/${state.page}`;
 const pageHash = (page, id = state.scope) => `#league-${id}/${PAGE_SLUG[page] || page}`;
 function setBack(target) {
-  state.back = { hash: location.hash, page: state.page, scope: state.scope, target };
+  state.back = { hash: state.page === 'trade' ? pageHash('trade') : location.hash, page: state.page, scope: state.scope, target };
   try { sessionStorage.setItem('rs.back', JSON.stringify(state.back)); } catch {}
 }
 function clearBack() { state.back = null; try { sessionStorage.removeItem('rs.back'); } catch {} }
@@ -9245,7 +9327,7 @@ function goPage(page, { back = false } = {}) {
   if (back) setBack(page);
   state.scrollMem[pageKey()] = scrollY;
   const h = pageHash(page);
-  if (location.hash.split('&')[0] === h) { state.page = page; saveState(); render(); restoreScroll(); }
+  if (state.view === 'league' && `#${routeToken()}` === h) { state.page = page; saveState(); render(); restoreScroll(); }
   else location.hash = h;
 }
 function restoreScroll() {
@@ -9264,12 +9346,11 @@ function backbarHTML() {
 
 /** Analiza: svaka veza otvara NOVI tab; ako tab sa istim igračima postoji, prebacuje na njega. Postojeći tabovi se ne gaze. */
 function openInAnalysis(lists, { opp = null } = {}) {
-  if (opp && state.rosters.opps[opp]) { state.rosters.oppSel = opp; saveRosters(); state.balance && (state.balance.opp = { drops: [], waivers: [] }); }
   const key = l => l.map(x => [...x].sort().join(',')).join('|');
   const s = scopeTabs();
   const same = s.tabs.find(tb => key(tb.teams.map(x => x.ids)) === key(lists));
   if (same) activateTab(same.id); else addTab(lists);
-  if (opp) state.balance.opp = { drops: [], waivers: [] };
+  if (opp && state.rosters.opps[opp]) setOpp(opp);
   state.histView = null; state.sharedOpen = false; searchUI.clear();
   persistTrades();
 }
@@ -10934,7 +11015,7 @@ function tfView(res = state.tf.res) {
   return res._view;
 }
 /** Pravila strana za stare sačuvane rezultate (bez popt) */
-const tfPoptDefault = () => ({ per: TF.PER_PAGE, capG: TF.DIV_MINE, capR: TF.DIV_THEIRS, capRHi: TF.DIV_THEIRS_HI, minFill: TF.DIV_MIN_FILL, bigCap: TF.BIG_PER_PAGE, keep: TF.KEEP, exempt: [] });
+const tfPoptDefault = () => ({ per: TF.PER_PAGE, capG: TF.DIV_MINE, capR: TF.DIV_THEIRS, capRHi: TF.DIV_THEIRS_HI, bigCap: TF.BIG_PER_PAGE, keep: TF.KEEP, exempt: [] });
 /** Model za karticu predloga: kod Svi timovi model protivnika iz predloga (keš dok važi rezultat) */
 function tfItemModel(ctx, x, M) {
   if (!ctx.all || !x?.ok) return M;
@@ -10945,7 +11026,7 @@ function tfItemModel(ctx, x, M) {
 const renderTfAll = () => { if (EMBED?.finder) renderFinderEmbed(); else if (state.page === 'finder') render(); else if (ttVisible()) ttRender(); };
 
 /* ---------- Stanje stranice u sesiji (sessionStorage): predlozi, stranica, izbor; nova sesija kreće ispočetka ---------- */
-const TF_SESS_KEY = 'fbaTrade.tfSession.v1';
+const TF_SESS_KEY = 'fbaTrade.tfSession.v2';
 const tfSessAll = () => { try { return JSON.parse(sessionStorage.getItem(TF_SESS_KEY)) || {}; } catch { return {}; } };
 const tfSessPut = v => { // pun sessionStorage: izbaci najstarije protivnike dok ne stane
   for (let keys = Object.keys(v.e || {}); ; keys.shift()) {
@@ -11277,11 +11358,10 @@ function tfResultsHTML(M, ctx) {
   const mOf = x => { const Mx = tfItemModel(ctx, x, M); if (!Mx.fltSet) { Mx.flt = fp ? fe : null; Mx.fltHit = fp ? tfFltHits(Mx, fe) : null; Mx.fltSet = true; } return Mx; }; // oznaka na kartici za igrače koji prolaze filtere
   if (!ctx.all) M.fltSet = false;
   const items = tfEngineLocal().pageItems(view, S.page, TF.PER_PAGE);
-  const short = items[0]?.pgShort ? `<p class="pnote">${t('Na ovoj strani je {n} predloga. Ostali bi ponovili istog igrača više puta nego što je dozvoljeno (tvoj najviše u 3 predloga, njegov u 2, a kad bi strana bila kraća od 6, u 3).', { n: items.length })}</p>` : '';
-  const more = view[0]?.pg != null ? view.some(x => x.pg > S.page) : (S.page + 1) * TF.PER_PAGE < view.length;
+  const more = tfEngineLocal().pageItems(view, S.page + 1, TF.PER_PAGE).length; // koliko ih donosi sledeća strana
   const picks = items.map(x => tfVetoCand(mOf(x), x)), shown = tfVetoShown(picks, TF.VETO_MAX); // savet samo gde je dopuna najočiglednija
-  return `<h3 class="fa-h">${t('Predlozi')}</h3>${fNote}${short}<div class="tf-cards">${items.map((x, k) => tfCardHTML(mOf(x), x, S.page * TF.PER_PAGE + k, shown.has(k) ? picks[k] : null, ctx.all ? (ctx.lg.opps[x.ok]?.name || '') : null)).join('')}</div>
-    <div class="tf-more">${more ? `<button type="button" class="btn sec" data-action="tf-more">${t('Generiši novih 8')}</button>` : `<span class="tf-more-tip" tabindex="0" data-tip="${esc(t('To su svi predlozi za ovaj izbor.'))}"><button type="button" class="btn sec" disabled>${t('Generiši novih 8')}</button></span>`}</div>`;
+  return `<h3 class="fa-h">${t('Predlozi')}</h3>${fNote}<div class="tf-cards">${items.map((x, k) => tfCardHTML(mOf(x), x, S.page * TF.PER_PAGE + k, shown.has(k) ? picks[k] : null, ctx.all ? (ctx.lg.opps[x.ok]?.name || '') : null)).join('')}</div>
+    <div class="tf-more">${more ? `<button type="button" class="btn sec" data-action="tf-more">${t('Generiši novih {n}', { n: more })}</button>` : `<span class="tf-more-tip" tabindex="0" data-tip="${esc(t('To su svi predlozi za ovaj izbor.'))}"><button type="button" class="btn sec" disabled>${t('Generiši novih 8')}</button></span>`}</div>`;
 }
 /** Telo alata (liga i javna stranica) */
 function tfBodyHTML() {
@@ -12293,7 +12373,7 @@ document.addEventListener('click', e => {
     case 'fa-page': { faUi().page = +el.dataset.p; render(); document.getElementById('fa-all')?.scrollIntoView({ block: 'start' }); break; }
     case 'all-alerts': showAllAlerts(); break;
     case 'al-hide': hideAlert(el.dataset.key); break;
-    case 'open-in-league': location.href = shareURL() + '&mv=1'; break; // isti izbor lige kao za deljeni link, bez okretanja strana
+    case 'open-in-league': location.href = new URL(EMBED?.app || location.pathname, location.href).href + new URL(shareURL()).hash + '&mv=1'; break; // isti izbor lige kao za deljeni link, bez okretanja strana
     case 'ov-hist': { const id = +el.dataset.id; closeModal(); setBack('trade'); openTrade(id); goPage('trade'); break; }
     case 'lt-open': state.leagueTeam = state.leagueTeam === el.dataset.id ? null : el.dataset.id; state.ui.ltEdit = null; render();
       if (state.leagueTeam) document.getElementById('lt-editor')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); break;
@@ -12304,11 +12384,11 @@ document.addEventListener('click', e => {
     case 'lt-save': ltSave(); break;
     case 'lt-delete': ltDelete(); break;
     case 'ai-copy': copyForAI(); break;
+    case 'view-mine': // zamenjene strane: vrati i njih; inače samo moj tim na levu stranu
+      if (state.rosters.oppSel === `e${currentLeague().import.myTid}`) swapSides(); else setViewTeam(currentLeague().import.myTid);
+      saveState(); render(); break;
     case 'swap-sides': {
-      // Daješ <-> Dobijaš (isti tab); izbor Izbacuješ / Waiver ne važi za obrnut trejd
-      const [a, b] = [giveIds(), getIds()];
-      state.teams[GIVE].ids = [...b]; state.teams[GET].ids = [...a];
-      state.balance.my = { drops: [], waivers: [] };
+      swapSides();
       state.sharedOpen = false; searchUI.clear();
       saveState(); render(); break;
     }
@@ -12446,11 +12526,15 @@ document.addEventListener('change', e => {
     return;
   }
   if (e.target.matches('[data-tf-opp]')) { const lg = currentLeague(); if (lg) { if (e.target.value) state.tf.oppBy[lg.id] = e.target.value; else delete state.tf.oppBy[lg.id]; tfStop(); state.tf.res = null; state.tf.resKey = null; const all = tfSessAll(); if (all.last) { all.last[lg.id] = e.target.value || null; tfSessPut(all); } render(); } return; }
+  if (e.target.matches('[data-view-team]')) {
+    setViewTeam(currentLeague().import.teams.find(x => String(x.tid) === e.target.value).tid);
+    render(); return;
+  }
   if (e.target.matches('[data-opp-select]')) {
     const v = e.target.value;
     if (v === '__new') { state.ui.oppEdit = 'new'; }
-    else { state.rosters.oppSel = v || null; state.ui.oppEdit = null; saveRosters(); }
-    state.balance.opp = { drops: [], waivers: [] }; saveBalance();
+    else { state.ui.oppEdit = null; setOpp(v); }
+    saveBalance();
     state.ui.oppOpen = true; saveUI();
     render();
     if (v === '__new') document.querySelector('[data-opp-name]')?.focus();

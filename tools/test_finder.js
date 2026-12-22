@@ -130,12 +130,12 @@ test('zaključan igrač se ni ne otpušta; primalac ne dobija igrača kog bi odm
   }
 });
 
-test('raznovrsnost: isto jezgro samo jednom; moj igrač najviše u 3 i nikad ne popušta', () => {
+test('raznovrsnost: isto jezgro samo jednom; moj igrač najviše u 3 dok ima drugih, pa dopuna strane', () => {
   const X = (core, g, r) => ({ core, g, r, s: 1, n: g.length + r.length });
   const L = [X('a|b', [1], [5]), X('a|b', [1], [5]), X('a|c', [1], [6]), X('a|d', [1], [7]), X('a|e', [1], [8]), X('f|b', [2], [5])];
-  // 5 različitih jezgara, strana od 8: četvrti sa igračem 1 ide na sledeću stranu i kad prva nije puna (tuning-v2)
+  // 5 različitih jezgara, strana od 8: četvrti sa igračem 1 ide na kraj iste strane
   const out = E.diversify(L, 8, 3);
-  assert.deepStrictEqual(out.map(x => [x.core, x.pg]), [['a|b', 0], ['a|c', 0], ['a|d', 0], ['f|b', 0], ['a|e', 1]]);
+  assert.deepStrictEqual(out.map(x => [x.core, x.pg]), [['a|b', 0], ['a|c', 0], ['a|d', 0], ['f|b', 0], ['a|e', 0]]);
   // strana od 4: četvrti sa igračem 1 ide na sledeću stranu, jer ima drugih
   const o4 = E.diversify(L, 4, 3);
   assert.deepStrictEqual(o4.map(x => [x.core, x.pg]), [['a|b', 0], ['a|c', 0], ['a|d', 0], ['f|b', 0], ['a|e', 1]]);
@@ -727,8 +727,8 @@ test('strana sa 4 igrača: samo kad korist pobedi najbolji manji trejd za 0,10; 
   const T = (i, kG, kR) => ({ core: `c${i}`, s: 10 - i, g: Array.from({ length: kG }, (_, k) => i * 10 + k), r: Array.from({ length: kR }, (_, k) => 500 + i * 10 + k) });
   const P = E.paginate([T(0, 4, 4), T(1, 3, 4), T(2, 2, 2), T(3, 1, 1), T(4, 2, 2)], { per: 4, bigCap: 1 });
   assert.deepStrictEqual(P.map(x => [x.core, x.pg]), [['c0', 0], ['c2', 0], ['c3', 0], ['c4', 0], ['c1', 1]]);
-  // i bez drugih predloga drugi sa 4 igrača ide na sledeću stranu (tuning-v2: ograničenje ne popušta)
-  assert.deepStrictEqual(E.paginate([T(0, 4, 4), T(1, 3, 4), T(2, 2, 2)], { per: 8, bigCap: 1 }).map(x => [x.core, x.pg]), [['c0', 0], ['c2', 0], ['c1', 1]]);
+  // bez drugih predloga drugi sa 4 igrača dopunjava stranu, posle ostalih (predlozi se ne zadržavaju)
+  assert.deepStrictEqual(E.paginate([T(0, 4, 4), T(1, 3, 4), T(2, 2, 2)], { per: 8, bigCap: 1 }).map(x => [x.core, x.pg]), [['c0', 0], ['c2', 0], ['c1', 0]]);
 });
 
 test('manji trejd ispred većeg kad je razlika u oceni manja od 0,07', () => {
@@ -740,61 +740,54 @@ test('manji trejd ispred većeg kad je razlika u oceni manja od 0,07', () => {
 test('raznovrsnost: njegov igrač najviše u 2 od 8; U trejd je izuzet', () => {
   const X = (i, g, r) => ({ core: `c${i}`, s: 10 - i, g: [g], r: [r] });
   const L = [X(0, 1, 50), X(1, 2, 50), X(2, 3, 50), X(3, 4, 51), X(4, 5, 50)];
-  // strana od 3: treći sa igračem 50 čeka; isto i na strani od 8 (raznovrsnost ne popušta ni da se strana popuni)
+  // strana od 3: treći sa igračem 50 čeka; na strani od 8 ide na kraj, da se strana popuni
   assert.deepStrictEqual(E.paginate(L, { per: 3, capG: 3, capR: 2 }).map(x => [x.core, x.pg]), [['c0', 0], ['c1', 0], ['c3', 0], ['c2', 1], ['c4', 1]]);
   assert.deepStrictEqual(E.paginate(L, { per: 3, capG: 3, capR: 2, exempt: new Set([50]) }).map(x => x.pg), [0, 0, 0, 1, 1]);
-  assert.deepStrictEqual(E.paginate(L, { per: 8, capG: 3, capR: 2 }).map(x => [x.core, x.pg]), [['c0', 0], ['c1', 0], ['c3', 0], ['c2', 1], ['c4', 1]]);
+  assert.deepStrictEqual(E.paginate(L, { per: 8, capG: 3, capR: 2 }).map(x => [x.core, x.pg]), [['c0', 0], ['c1', 0], ['c3', 0], ['c2', 0], ['c4', 0]]);
   assert.deepStrictEqual([TF.DIV_MINE, TF.DIV_THEIRS, TF.FLT_FEW], [3, 2, 3]);
 });
 
-test('srednje rešenje: njegov igrač 2 od 8, a 3 kad bi strana imala manje od 6; nikad više', () => {
-  const X = (i, r, g = 100 + i) => ({ core: `c${i}`, s: 10 - i, g: [g], r });
-  // 9 predloga, svi sa njegovim igračem 50 ili 51: uz granicu 2 strana bi imala 4 (< 6), pa granica postaje 3
-  const L = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => X(i, [i % 2 ? 51 : 50]));
-  const o = { per: 8, capG: 3, capR: 2, capRHi: 3, minFill: 6 };
-  const P = E.paginate(L, o), p0 = P.filter(x => x.pg === 0);
-  assert.strictEqual(p0.length, 6);
-  for (const id of [50, 51]) assert.ok(p0.filter(x => x.r.includes(id)).length <= 3);
-  assert.ok(p0[0].pgShort === undefined); // 6 predloga: bez napomene
-  // uz granicu 2 strana ima 7 (>= 6): granica ostaje 2
-  const M = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => X(i, [200 + Math.floor(i / 3)]));
-  const q0 = E.paginate(M, o).filter(x => x.pg === 0);
-  assert.strictEqual(q0.length, 7);
-  for (const id of [200, 201, 202, 203]) assert.ok(q0.filter(x => x.r.includes(id)).length <= 2);
-  // ni sa 3 nema 6: koliko ima, uz napomenu (ima još predloga)
-  const S = [0, 1, 2, 3, 4].map(i => X(i, [70]));
-  const s0 = E.paginate(S, o);
-  assert.strictEqual(s0.filter(x => x.pg === 0).length, 3);
-  assert.strictEqual(s0[0].pgShort, true);
-  // moj igrač i dalje najviše 3
-  const G = [0, 1, 2, 3, 4, 5].map(i => X(i, [300 + i], 9));
-  assert.strictEqual(E.paginate(G, o).filter(x => x.pg === 0).length, 3);
-  assert.deepStrictEqual([TF.DIV_THEIRS_HI, TF.DIV_MIN_FILL], [3, 6]);
+test('strane su pune dok ima predloga; raznovrsnost određuje samo ko ide prvi', () => {
+  const X = (i, r, g = 100 + i) => ({ core: `c${i}`, s: 20 - i, g: [g], r }), o = { per: 8, capG: 3, capR: 2, capRHi: 3, bigCap: 1 };
+  const sizes = L => { const c = []; for (const x of L) c[x.pg] = (c[x.pg] || 0) + 1; return c; };
+  // svi predlozi sa istim njegovim igračem, i svi sa istim mojim: 11 = 8 + 3, ne 3 po 3
+  assert.deepStrictEqual(sizes(E.paginate(Array.from({ length: 11 }, (_, i) => X(i, [70])), o)), [8, 3]);
+  assert.deepStrictEqual(sizes(E.paginate(Array.from({ length: 11 }, (_, i) => X(i, [300 + i], 9)), o)), [8, 3]);
+  // Konsolidacija: svi sa 4 igrača, svi odmah na prvoj strani
+  const big = Array.from({ length: 6 }, (_, i) => ({ core: `b${i}`, s: 9 - i, g: [1, 2, 3, 10 + i], r: [50 + i, 60 + i] }));
+  assert.deepStrictEqual(sizes(E.paginate(big, o)), [6]);
+  // raznovrsni idu prvi: 5 najboljih ima igrača 70, ostali drugog; na strani od 6 igrač 70 je samo 2 puta
+  const mix = [0, 1, 2, 3, 4].map(i => X(i, [70])).concat([5, 6, 7, 8].map(i => X(i, [200 + i])));
+  const p0 = E.paginate(mix, { ...o, per: 6 }).filter(x => x.pg === 0);
+  assert.strictEqual(p0.length, 6); assert.strictEqual(p0.filter(x => x.r.includes(70)).length, 2);
+  // ništa se ne gubi i ne ponavlja
+  assert.strictEqual(new Set(E.paginate(mix, o).map(x => x.core)).size, mix.length);
+  assert.strictEqual(TF.DIV_THEIRS_HI, 3);
 });
 
-test('Svi timovi: spajanje po rangu, najviše 2 predloga istog protivnika na strani, moj igrač najviše 3 u celoj ligi', () => {
+test('Svi timovi: spajanje po rangu, prvo najviše 2 predloga istog protivnika i moj igrač najviše 3, pa dopuna strane', () => {
   const T = { ...TF, ALL_OPP_PER_PAGE: 2 };
   const X = (k, i, g, s) => ({ core: `${k}${i}`, s, ob: 0, n: 2, g: [g], r: [`${k}r${i}`], md: [], od: [] });
   // protivnik a ima 5 najboljih predloga, b i c po 3 slabija
-  const res = (k, list) => ({ list, stats: { pairs: list.length }, hasTrade: true, popt: { per: 8, capG: 3, capR: 2, capRHi: 3, minFill: 6, bigCap: 1, keep: 400, exempt: [] } });
+  const res = (k, list) => ({ list, stats: { pairs: list.length }, hasTrade: true, popt: { per: 8, capG: 3, capR: 2, capRHi: 3, bigCap: 1, keep: 400, exempt: [] } });
   const outs = [
     { k: 'a', res: res('a', [0, 1, 2, 3, 4].map(i => X('a', i, 100 + i, 10 - i))) },
     { k: 'b', res: res('b', [0, 1, 2].map(i => X('b', i, 200 + i, 5 - i))) },
     { k: 'c', res: res('c', [0, 1, 2].map(i => X('c', i, 300 + i, 4.5 - i))) },
   ];
   const R = E.mergeOpps(outs, T), p0 = R.list.filter(x => x.pg === 0);
-  for (const k of ['a', 'b', 'c']) assert.ok(p0.filter(x => x.ok === k).length <= 2, k);
-  assert.strictEqual(p0.length, 6); // 3 protivnika x 2
+  for (const k of ['a', 'b', 'c']) assert.strictEqual(p0.slice(0, 6).filter(x => x.ok === k).length, 2, k); // prvo 3 protivnika x 2
+  assert.strictEqual(p0.length, 8); // pa dopuna do 8
   assert.deepStrictEqual(p0.slice(0, 2).map(x => x.ok), ['a', 'a']); // najbolji ostaju prvi
   assert.strictEqual(R.list.length, 11);
   assert.strictEqual(R.stats.pairs, 11);
   assert.strictEqual(R.popt.capOpp, 2);
-  // moj igrač 9 u svim predlozima: najviše 3 na strani, bez obzira na protivnika
+  // moj igrač 9 u svim predlozima: strana je i dalje puna
   const outs2 = ['a', 'b', 'c', 'd'].map(k => ({ k, res: res(k, [0, 1].map(i => X(k, i, 9, 10 - i))) }));
   const q0 = E.mergeOpps(outs2, T).list.filter(x => x.pg === 0);
-  assert.strictEqual(q0.length, 3);
+  assert.strictEqual(q0.length, 8);
   // isto u Workeru (motor kao tekst)
-  assert.strictEqual(E2.mergeOpps(outs, T).list.filter(x => x.pg === 0).length, 6);
+  assert.strictEqual(E2.mergeOpps(outs, T).list.filter(x => x.pg === 0).length, 8);
 });
 
 test('tip trejda: 1 za 1, 2 za 1 (dajem 2), 1 za 2, 2 za 2, 3+; ponovno slaganje strana po rangu', () => {

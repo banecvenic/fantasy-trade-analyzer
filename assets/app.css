@@ -736,6 +736,7 @@ tr.hl td{background:linear-gradient(rgba(var(--info-rgb),.16),rgba(var(--info-rg
   body[data-view="league"] .lpick{max-width:100%}
 }
 .mini.trade{color:var(--info);border-color:rgba(var(--info-rgb),.4);font-size:13px;font-weight:700}
+.mini.trade.off{color:var(--lose-text);border-color:rgba(var(--lose-rgb),.45)}
 /* rosteri sa dugmadima uz igrača (⇄ →IR ✕): šira kolona imena */
 @media (min-width:1001px){ .rtable th:first-child,.rtable td:first-child{width:370px;max-width:370px} .rtable{min-width:930px} }
 @media (max-width:640px){ .rtable th:first-child,.rtable td:first-child{min-width:190px;width:190px;max-width:190px} .rtable .acts{gap:2px} .rtable .acts .rm,.rtable .acts .mini{min-width:36px} }
@@ -882,7 +883,7 @@ fieldset.plain:disabled{opacity:.6}
 @media (min-width:1100px){
   #rviewbar{display:flex;justify-content:center;align-items:center;gap:14px;margin:18px 0 8px}
   #rosters.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
-  #rosters.split .rtable{min-width:0;width:100%;table-layout:auto}
+  #rosters.split .rtable{min-width:0;width:100%;table-layout:fixed}
   #rosters.split .rtable th:not(:first-child),#rosters.split .rtable td:not(:first-child){display:none}
   #rosters.split .rtable th:first-child,#rosters.split .rtable td:first-child{width:auto;max-width:none}
   #rosters.split .sumtable,#rosters.split .balance,#rosters.split .card-warn,#rosters.split .r-done,#rosters.split .slot-chips,
