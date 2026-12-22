@@ -164,7 +164,7 @@
     const rvG = sumF(x.g, e => e.rv), rvR = sumF(x.r, e => e.rv), rvMd = sumF(x.md, e => e.rv), rvOd = sumF(x.od, e => e.rv);
     const vG = sumF(x.g, e => e.v), vR = sumF(x.r, e => e.v), vMd = sumF(x.md, e => e.v), vOd = sumF(x.od, e => e.v);
     const realNo = rvR - rvG - rvMd, realSlot = realNo + x.mf * (B.slot.rv ?? 0);
-    const faV = (ids, ws) => ids.reduce((a, id, k) => a + (B.faPts?.find(f => f.id === id)?.v ?? 0) * (ws?.[k] ?? 0), 0);
+    const faV = (ids, ws) => ids.reduce((a, id, k) => a + (B.faReal?.find(f => f.id === id)?.v ?? 0) * (ws?.[k] ?? 0), 0);
     const mA = vR - vMd + (x.mfi ? faV(x.mfi, x.mfw) : x.mf * B.slot.v), mB = vG - vOd + (x.ofi ? faV(x.ofi, x.ofw) : x.of * B.slot.v); // tržišna vrednost koju dobija svaka strana (bez udela za IR)
     return { gain, gainNo, card, cardNo, realNo, realSlot, mA, mB };
   };
@@ -177,7 +177,7 @@
     // postava sa udelom startova (dnevna postava); stara osnova bez lineupW = prvih N
     const LW = ids => (B.lineupW ? B.lineupW(ids) : B.lineupIds(ids).map(id => ({ id, w: 1 })));
     const sum = list => { const o = new Float64Array(M.keys.length); for (const { id, w } of list) vec(id).forEach((v, i) => { o[i] += v * w; }); return o; };
-    // liga na poene (tuning-v2): uračunat igrač sa waivera ulazi u postavu sa svojim udelom starta
+    // uračunat igrač sa waivera ulazi u postavu sa svojim udelom starta
     const faM = typeof tfWaiverMult === 'function' ? tfWaiverMult(x, B) : null;
     const before = sum(LW(myIds)), after = sum(LW([...myIds.filter(id => !out.has(id)), ...x.r.filter(id => !irSet.has(id)), ...(faM ? faM.keys() : [])]).map(e => (faM?.has(e.id) ? { ...e, w: e.w * faM.get(e.id) } : e)));
     const gain = M.pts ? after[M.ki.FPTS] - before[M.ki.FPTS] : E.expWins(after, inp.opps, M.cats, M.myIdx, M.sd, inp.w).total - E.expWins(before, inp.opps, M.cats, M.myIdx, M.sd, inp.w).total;
