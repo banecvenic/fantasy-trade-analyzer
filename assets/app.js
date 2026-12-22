@@ -942,7 +942,7 @@ const TF = {
   DIV_THEIRS_HI: 3,       // ako strana nije puna, njegov igrač sme u 3; ako ni tada nije puna, dopunjava se sledećim najboljim predlozima
   FLT_FEW: 3,             // "retki": najviše ovoliko njegovih igrača prolazi filtere
   BIG_GAIN: 0.10, BIG_GAIN_PTS: 1.0, BIG_PER_PAGE: 1, // strana sa 4 igrača: samo kad korist pobedi najbolji trejd do 3 po strani za ovoliko; najviše 1 na strani od 8
-  // slobodno mesto = realni slobodan igrač × udeo starta (korist i fer granica), u svim ligama i strategijama.
+  // lige na poene: slobodno mesto = realni slobodan igrač × udeo starta (korist i fer granica); lige sa kategorijama: ne računa se.
   // otpuštanje u trejdu: najslabiji igrač bez oznake Zaključaj i van IR-a; Trejd kandidat se ne otpušta.
   WHY_TOP: 3, // "Zašto bi prihvatio": ne navodi kategoriju u kojoj je protivnik već među prva 3 u ligi
   SIZE_TIE: 0.07,         // razlika u oceni manja od ovoga: manji trejd ide ispred
@@ -973,7 +973,8 @@ const TF = {
   SIZE_PEN_WIDE_PTS: 0.7,
   VETO_MAX: 3,            // savet za veto na najviše toliko kartica od 8
   VETO_SIDE_MAX: 3,       // savet za veto ne pravi trejd sa više igrača po strani (3:4 bi postao 4:4, pa se ne prikazuje)
-  SLOT_FROM: 3, SLOT_TO: 5, // realna zamena (uvezena liga): prosek 3. do 5. najboljeg zdravog slobodnog igrača. Služi kao prag za otpuštanje i za prikaz u analizi
+  SLOT_FROM: 3, SLOT_TO: 5, // realna zamena (uvezena liga): prosek 3. do 5. najboljeg zdravog slobodnog igrača. Služi samo kao prag za otpuštanje i za prikaz u analizi;
+                          // u Pronađi trejd i Metama za trejd slobodno mesto se ne računa ni u koristi ni u fer granici
   SLOT_WAIVER: 0.8,       // igrač na waiveru ulazi u taj prosek sa ovim umanjenjem (nije zagarantovan)
   MORE_MAX: 2,            // na svakih 8 predloga najviše toliko trejdova gde dobijam više igrača nego što dajem, i posebno toliko gde dajem više (Najbolje za mene, Popravi kategorije, Prodaj skupo, Kupi jeftino)
   GET_MORE_STRATS: ['best', 'cats', 'sell', 'buy'],
@@ -1164,7 +1165,7 @@ function tfEngine() {
       let m = 0;
       for (const i of inc) { if (!oIn[i]) continue; let p = m++; while (p > 0 && oRv[incBuf[p - 1]] < oRv[i]) { incBuf[p] = incBuf[p - 1]; p--; } incBuf[p] = i; }
       const o = new Float64Array(n);
-      // ex: slobodni igrači sa waivera, opadajuće po rv, svaki sa množiocem m; exW[e] = udeo starta koji je dobio
+      // ex: slobodni igrači sa waivera (lige na poene), opadajuće po rv, svaki sa množiocem m; exW[e] = udeo starta koji je dobio
       let k = 0, j = 0, e = 0, cnt = 0; const eN = ex ? ex.length : 0;
       if (exW) exW.fill(0);
       while (cnt < shareN) {
@@ -1211,10 +1212,10 @@ function tfEngine() {
     const myG = gainSide(myTot, inp.opps, inp.myIdx, inp.w), thG = inp.fair ? gainSide(thTot, inp.thOpps || [], inp.oppIdx, inp.oppW) : null;
     const accA = { pts, cats, idx: inp.oppIdx, oppW: inp.oppW, sd: inp.sd, fIdx: inp.fIdx, T, card: (b, a) => cardResult(b, a, cats, inp.oppIdx, inp.sd, T) };
     const fa = inp.fa;
-    // slobodno mesto je konkretan realni slobodan igrač i računa se puta njegov udeo starta, u koristi i u fer granici (liga bez liste slobodnih: nema koga da uračuna)
-    const slotFa = !!(fa.length && fa[0].pick);
+    // lige na poene (tuning-v2): slobodno mesto je konkretan realni slobodan igrač i računa se puta njegov udeo starta, u koristi i u fer granici
+    const slotPts = !!(pts && fa.length && fa[0].pick);
     const exWm = new Float64Array(MS + 1), exWt = new Float64Array(MS + 1);
-    const faR = k => (slotFa ? fa.slice(0, k).reduce((a, f) => a + Math.abs(f.v), 0) : 0);
+    const faR = k => (slotPts ? fa.slice(0, k).reduce((a, f) => a + Math.abs(f.v), 0) : 0);
     // režim: dozvoljen smer razlike u vrednosti [od, do]; U trejd širi gornju granicu
     const b0 = inp.band || (inp.limits || [T.LIMITS.fair]).reduce((a, l) => [Math.min(a[0], l[0]), Math.max(a[1], l[1])], [Infinity, -Infinity]);
     const band = [b0[0], b0[1] + (hasTrade ? T.TRADE_WIDEN : 0)];
@@ -1273,12 +1274,12 @@ function tfEngine() {
       const myNow = Math.max(0, myD), thNow = Math.max(0, thD), myFaP = Math.max(0, -myD0), thFaP = Math.max(0, -thD0);
       // težina: otpušteni kasnije igra deo utakmica dok je povređeni na IR-u; privremeni slobodan igrač samo taj deo
       const myDw = k => (k < myNow ? 1 : 1 - wR), thDw = k => (k < thNow ? 1 : 1 - wG);
-      // otpušteni igrač ide po svojoj vrednosti
+      // slobodno mesto se ne računa ni u fer granici ni u koristi (trejd mora da bude dobar sam po sebi); otpušteni igrač ide po svojoj vrednosti
       let A = rV - myDrop.reduce((s, x, k) => s + x.v * myDw(k), 0);
       let Bx = gV - thDrop.reduce((s, x, k) => s + x.v * thDw(k), 0);
-      // slobodno mesto = igrač sa waivera × udeo starta (postava posle trejda), isti udeo u fer granici (cena) i u koristi (statistika)
+      // lige na poene: slobodno mesto = igrač sa waivera × udeo starta (postava posle trejda), isti udeo u fer granici (cena) i u koristi (FPts)
       let myAfter = null, thAfter = null, mfw = null, ofw = null;
-      if (slotFa && (myFa.length || thFa.length)) {
+      if (slotPts && (myFa.length || thFa.length)) {
         const exM = myFa.map((f, k) => ({ rv: f.rv ?? -1e9, vec: f.vec, m: k < myFaP ? 1 : wR })), exT = thFa.map((f, k) => ({ rv: f.rv ?? -1e9, vec: f.vec, m: k < thFaP ? 1 : wG }));
         myAfter = teamAfter(mine, mRv, mOrd, mOutS, g, myDrop, theirs, tRv, tIn, r, exM, exWm);
         thAfter = teamAfter(theirs, tRv, tOrd, tOutS, r, thDrop, mine, mRv, mIn, g, exT, exWt);
@@ -1292,6 +1293,7 @@ function tfEngine() {
       // timovi posle trejda (po utakmici): postava od onih koji ostaju i onih koji dolaze; IR igrači i kod novog tima idu na IR;
       // otpušteni igrači ne ulaze u postavu (ni oni koji se otpuštaju tek kad se povređeni vrati: oni su najslabiji, pa su ionako van postave)
       if (!myAfter) { myAfter = teamAfter(mine, mRv, mOrd, mOutS, g, myDrop, theirs, tRv, tIn, r); thAfter = teamAfter(theirs, tRv, tOrd, tOutS, r, thDrop, mine, mRv, mIn, g); }
+      // prazna mesta ostaju prazna (slobodno mesto se ne računa)
       // prihvatanje iz ugla protivnika (zajednička funkcija)
       const rInj = r.some(i => theirs[i].out && !theirs[i].gone), gInj = g.some(i => mine[i].out && !mine[i].gone);
       const rShortIR = !!T.INJ && irR.some(i => theirs[i].wk != null && theirs[i].wk <= T.INJ.SHORT_WEEKS);
@@ -1358,13 +1360,13 @@ function tfEngine() {
         const arr = byK[kR]; if (!arr) continue;
         if (!shapeOk(kG, kR)) continue; // Konsolidacija, Dubina, "Ne otpuštam nikoga", razlika u broju igrača
         const d0 = kR - kG;
-        const myAdjR = d0 > 0 ? -roughDrop(myRoster, d0) : 0;
+        const myAdjR = d0 > 0 ? -roughDrop(myRoster, d0) : 0; // slobodno mesto se ne računa
         const oppAdjR = d0 < 0 ? -roughDrop(thRoster, -d0) : 0;
         const B = gV + oppAdjR; // šta on (grubo) dobija
         if (!(B > 0)) continue;
         // |A − B| ≤ L × max(A, B), A = rV + myAdj: rV između B(1 − L) − myAdj i B / (1 − L) − myAdj (uz rezervu)
         const L = Math.min(0.95, maxL * W + T.WINDOW_MARGIN);
-        // igrač sa waivera dodaje 0 do pune cene (udeo starta 0..1) strani koja dobija slobodno mesto
+        // lige na poene: igrač sa waivera dodaje 0 do pune cene (udeo starta 0..1) strani koja dobija slobodno mesto
         const myFaR = d0 < 0 ? faR(-d0) : 0, oppFaR = d0 > 0 ? faR(d0) : 0;
         const lo = B * (1 - L) - myAdjR - Math.abs(myAdjR) * 0.5 - Math.abs(oppAdjR) * 0.5 - myFaR, hi = (B + oppFaR) / (1 - L) - myAdjR + Math.abs(myAdjR) * 0.5 + Math.abs(oppAdjR) * 0.5;
         for (let j = lowerBound(arr, lo); j < arr.length && arr[j].v <= hi; j++) {
@@ -10703,10 +10705,10 @@ function tfBase(lg = currentLeague()) {
   const slotSV = tfSlotValue(faAll, TF.SLOT_FROM, TF.SLOT_TO, TF.SLOT_WAIVER);
   const slotRV = slotSV ? tfSlotValue(faAll.map(f => ({ ...f, v: f.rv })), TF.SLOT_FROM, TF.SLOT_TO, TF.SLOT_WAIVER).v : replRV;
   const slot = slotSV ? { id: null, v: slotSV.v, rv: slotRV, vec: slotSV.vec, slot: true, picks: slotSV.picks } : { id: null, v: replV, rv: replRV, vec: replVec, repl: true };
-  // Pronađi trejd i Mete za trejd: slobodno mesto je konkretan realni slobodan igrač (SLOT_FROM. najbolji zdrav po stvarnoj vrednosti, pa sledeći za drugo mesto;
-  // igrač na waiveru sa umanjenjem SLOT_WAIVER), a motor ga računa puta njegov udeo starta.
+  // lige na poene (tuning-v2): slobodno mesto je konkretan realni slobodan igrač (SLOT_FROM. najbolji zdrav po stvarnoj vrednosti, pa sledeći za drugo mesto;
+  // igrač na waiveru sa umanjenjem SLOT_WAIVER), a motor ga računa puta njegov udeo starta. U ligama sa kategorijama slobodno mesto se ne računa (tuning-v1).
   const wPick = f => { const w = f.waiver ? TF.SLOT_WAIVER : 1, sc = x => (x >= 0 ? x * w : x / w); return { id: f.id, v: sc(f.v), rv: sc(f.rv), vec: f.vec.map(a => a * w), pick: true, waiver: f.waiver }; };
-  const faReal = faAll.length >= TF.SLOT_FROM ? Array.from({ length: TF.MAX_SIDE }, (_, k) => faAll[TF.SLOT_FROM - 1 + k]).filter(Boolean).map(wPick) : null;
+  const faPts = pts && faAll.length >= TF.SLOT_FROM ? Array.from({ length: TF.MAX_SIDE }, (_, k) => faAll[TF.SLOT_FROM - 1 + k]).filter(Boolean).map(wPick) : null;
   const fa = Array.from({ length: TF.MAX_SIDE }, () => slot); // svako slobodno mesto vredi isto (analiza trejda: Realna zamena)
   // otpuštanje (moje, protivnikovo i dopuna za veto): tržišna vrednost manja od najboljeg slobodnog (uvezena liga) ili nivoa zamene, vlasništvo ispod praga
   const faBestV = synced ? Math.max(-Infinity, ...faIds.map(id => state.byId.get(id)).filter(p => p && genRaw.has(p.id)).map(ros)) : -Infinity;
@@ -10743,7 +10745,7 @@ function tfBase(lg = currentLeague()) {
   /** Uloga igrača koga dobijam: ok = dovoljno minuta ili uloga raste; rising = razlog rasta ili null */
   const roleOf = p => { const l = rawLine(p), rising = risingOf(p), min = +(l?.MIN || 0);
     return { ok: min >= RO.MIN || !!rising, rising, min }; };
-  tfBaseCache = { key, lg, pts, LV, vcats, keys, ki, cats, gpOf, lineOf, roleOf, risingOf, teamSd, cardOf, vecOf, genRaw, pool, dropBar, dropBarV, market, ros, real, ownOf, verdictOf, bandPs, replVec, replV, fa, faReal, faAll, slot, replLine, synced, injOfP, fracOf, availT, lineupN, share, lineupW, lineupIds, lineupLine, lineupSum };
+  tfBaseCache = { key, lg, pts, LV, vcats, keys, ki, cats, gpOf, lineOf, roleOf, risingOf, teamSd, cardOf, vecOf, genRaw, pool, dropBar, dropBarV, market, ros, real, ownOf, verdictOf, bandPs, replVec, replV, fa, faPts: faPts?.length ? faPts : null, faAll, slot, replLine, synced, injOfP, fracOf, availT, lineupN, share, lineupW, lineupIds, lineupLine, lineupSum };
   return tfBaseCache;
 }
 /** Linija pomnožena udelom (zbirovi i pogođeni / pokušaji; procenti se računaju iz zbira) */
@@ -10827,7 +10829,7 @@ function tfPlayoffStart(lg) {
 }
 function tfModel(ctx) {
   const lg = ctx.lg, B = tfBase(lg);
-  const { pts, LV, vcats, keys, ki, cats, gpOf, lineOf, vecOf, genRaw, pool, dropBar, dropBarV, market, ros, real, ownOf, verdictOf, replVec } = B, fa = B.faReal || B.fa; // konkretni realni slobodni igrači (uvezena liga)
+  const { pts, LV, vcats, keys, ki, cats, gpOf, lineOf, vecOf, genRaw, pool, dropBar, dropBarV, market, ros, real, ownOf, verdictOf, replVec } = B, fa = B.faPts || B.fa; // Pronađi trejd: u ligama na poene konkretni realni slobodni igrači
   // povređeni: IR mesta, plasman (bori se za plejof / pri dnu), povratak posle početka plejofa
   const irS = tfIrSlots(lg), oppR = lg && ctx.oppKey ? lg.opps?.[ctx.oppKey] || null : null, synced = !!(lg && isSynced(lg));
   const myIrFree = lg ? tfIrFree(lg, lg.roster, true) : 0, thIrFree = lg ? tfIrFree(lg, oppR, false) : 0;
@@ -11184,21 +11186,21 @@ function tfControlsHTML(M) {
       <button type="button" class="btn" data-action="tf-run" ${S.busy || !M ? 'disabled' : ''}>${t('Pronađi trejdove')}</button></div>${busy}</section>`;
 }
 /** Linije za prikaz na kartici: izabrani period u zaglavlju (kao FA kartica); slobodno mesto / nivo zamene iz mešavine */
-/** Igrači sa waivera uračunati u trejd -> Map(id -> množilac: privremeno mesto × udeo utakmica, waiver × SLOT_WAIVER) ili null */
+/** Liga na poene: igrači sa waivera uračunati u trejd -> Map(id -> množilac: privremeno mesto × udeo utakmica, waiver × SLOT_WAIVER) ili null */
 function tfWaiverMult(x, B) {
   if (!x.mfi?.length) return null;
   const perm = x.mf - (x.mft || 0);
-  return new Map(x.mfi.map((id, k) => [id, (k < perm ? 1 : x.wr ?? 0) * (B.faReal?.find(f => f.id === id)?.waiver ? TF.SLOT_WAIVER : 1)]));
+  return new Map(x.mfi.map((id, k) => [id, (k < perm ? 1 : x.wr ?? 0) * (B.faPts?.find(f => f.id === id)?.waiver ? TF.SLOT_WAIVER : 1)]));
 }
 function tfCardView(M, x) {
   const keys = M.keys, E = tfEngineLocal();
   const vec = p => M.vecOf(M.lineOf(p)); // ista mešavina kao u pretrazi (sezona, 15 i 7 dana i projekcija), pa se kartica i redosled slažu
-  // tim = postava pre i posle (kao u pretrazi): otpušteni ne ulaze, IR igrači i kod novog tima idu na IR
+  // tim = postava pre i posle (kao u pretrazi): otpušteni ne ulaze, slobodno mesto se ne računa (osim u ligi na poene), IR igrači i kod novog tima idu na IR
   const B = tfBase(M.ctx.lg), irSet = new Set([...M.ctx.my, ...M.ctx.opp].filter(y => y.ir).map(y => y.id));
   const myIds = M.ctx.my.filter(y => !y.ir).map(y => y.id), out = new Set([...x.g, ...x.md]);
   const sumIds = list => { const o = keys.map(() => 0); for (const { id, w } of list) { const p = state.byId.get(id); if (p) vec(p).forEach((v, i) => { o[i] += v * w; }); } return o; };
   const before = sumIds(B.lineupW(myIds));
-  // uračunat igrač sa waivera ulazi u postavu sa svojim udelom starta (privremeno mesto × udeo utakmica dok je povređeni na IR-u), kao u motoru
+  // liga na poene: uračunat igrač sa waivera ulazi u postavu sa svojim udelom starta (privremeno mesto × udeo utakmica dok je povređeni na IR-u), kao u motoru
   const faM = tfWaiverMult(x, B);
   const after = sumIds(B.lineupW([...myIds.filter(id => !out.has(id)), ...x.r.filter(id => !irSet.has(id)), ...(faM ? faM.keys() : [])]).map(e => (faM?.has(e.id) ? { ...e, w: e.w * faM.get(e.id) } : e)));
   if (M.pts) {
@@ -11279,7 +11281,7 @@ function tfDropText(M, x) {
     x.mfi ? tfWaiverText(x.mfi, x.mfw, false) : mfP ? t('Ostaje ti slobodno mesto. Ne računa se u trejd: trejd je dobar i bez igrača sa waivera.') : '',
     x.ofi?.length ? tfWaiverText(x.ofi, x.ofw, true) : ''].filter(Boolean).join(' ');
 }
-/** Igrač sa waivera uračunat u trejd (ime i udeo starta) */
+/** Liga na poene: igrač sa waivera uračunat u trejd (ime i udeo starta) */
 function tfWaiverText(ids, ws, opp) {
   return ids.map((id, k) => t(opp ? 'Njemu je uračunat igrač sa waivera: {p} (realni slobodan igrač, startuje oko {s}% utakmica).' : 'Uračunat je igrač sa waivera: {p} (realni slobodan igrač, startuje oko {s}% utakmica).', { p: `<b>${esc(state.byId.get(id)?.name || '')}</b>`, s: Math.round((ws?.[k] ?? 0) * 100) })).join(' ');
 }
@@ -11423,8 +11425,8 @@ function tfOpenX(x, ctx) {
     openInAnalysis([x.g, x.r], { opp: ctx.oppKey });
     state.balance.my = { drops: [...x.md], waivers: [] }; state.balance.opp = { drops: [...x.od], waivers: [] };
     activeTab().opp = ctx.oppKey;
-    if (x.mfi?.length) { activeTab().spotMode = 'pick'; state.balance.my.waivers = [...x.mfi]; } // isti igrač sa waivera kao na kartici
-    else if (x.mf) activeTab().spotMode = 'none'; // liga bez liste slobodnih: mesto se ne računa, kao na kartici
+    if (x.mfi?.length) { activeTab().spotMode = 'pick'; state.balance.my.waivers = [...x.mfi]; } // liga na poene: isti igrač sa waivera kao na kartici
+    else if (x.mf) activeTab().spotMode = 'none'; // slobodno mesto se ne računa, kao na kartici
   }
   persistTrades();
   goPage('trade');
