@@ -39,8 +39,8 @@
     addAfter('// prazna mesta ostaju prazna u zbiru tima (slobodno mesto se ne računa)', ` if (__t) Object.assign(__t, { myTot: Array.from(myTot), myAfter: Array.from(myAfter), thTot: Array.from(thTot), thAfter: Array.from(thAfter) });`);
     addAfter('const or = sideResult(thTot, thAfter, cats, inp.oppIdx, T.TIE);', ` if (__t) __t.opp = { win: or.win, lose: or.lose, res: Array.from(or.res) };`);
     addAfter('const fd = thAfter[inp.fIdx] - thTot[inp.fIdx];', ` if (__t) __t.oppFd = fd;`);
-    addAfter('const aw = expWins(myAfter, inp.opps, cats, inp.myIdx, inp.sd, inp.w);', ` if (__t) __t.aw = { total: aw.total, by: Array.from(aw.by), base: myBase.total, baseBy: Array.from(myBase.by) };`);
-    addAfter('let s = gain - sizePen(kG, kR);', ` if (__t) { __t.gain = gain; __t.sizePen = sizePen(kG, kR); }`);
+    addAfter('const { g: gain, by } = gainOf(myG, myAfter);', ` if (__t && by) __t.aw = { total: gain + myG.base.total, by: Array.from(by), base: myG.base.total, baseBy: Array.from(myG.base.by) };`);
+    addAfter('- sizePen(kG, kR) + acc.bonus;', ` if (__t) { __t.gain = gain; __t.sizePen = sizePen(kG, kR); }`);
     s = s.slice(0, a) + body + s.slice(b);
     // glavna petlja
     rep('if (!shapeOk(kG, kR)) continue;', 'if (!shapeOk(kG, kR)) { if (D) __add(D.shapeRej, kG + \':\' + kR, arr.length); continue; }');

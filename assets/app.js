@@ -945,7 +945,6 @@ const TF = {
   // lige na poene: slobodno mesto = realni slobodan igrač × udeo starta (korist i fer granica); lige sa kategorijama: ne računa se.
   // otpuštanje u trejdu: najslabiji igrač bez oznake Zaključaj i van IR-a; Trejd kandidat se ne otpušta.
   WHY_TOP: 3, // "Zašto bi prihvatio": ne navodi kategoriju u kojoj je protivnik već među prva 3 u ligi
-  FAIR_D_TIE: 0.05, FAIR_D_TIE_PTS: 0.5, // Fer: kad je razlika u oceni manja od ovoga, ispred je trejd sa razlikom u vrednosti (d) bližom nuli
   SIZE_TIE: 0.07,         // razlika u oceni manja od ovoga: manji trejd ide ispred
   CAT_MAX_DIFF: 1,        // protivnik: porazi minus pobede najviše ovoliko (nerešeno se ne broji)
   PTS_MAX_LOSS: 1.5,      // poeni: protivnik ne sme da izgubi više FPts po utakmici
@@ -1126,7 +1125,8 @@ function tfEngine() {
   /**
    * Pretraga. inp: { pts, n (dužina vektora), cats [{ key, k, m, a, pct, low, ratio }], myIdx, oppIdx (kategorije za moj / njegov rezultat),
    *   fIdx (FPts u vektoru), mine / theirs [{ id, v (vrednost za ostatak sezone), vec, mark: 'lock'|'soft'|'trade'|null, ir }],
-   *   fa [{ id, v, vec }] najbolji slobodni (ili nivo zamene) opadajuće, opps [vec] ostali timovi, sd [], w [] (moje težine), oppW [],
+   *   fa [{ id, v, vec }] najbolji slobodni (ili nivo zamene) opadajuće, opps [vec] ostali timovi, thOpps [vec] ostali timovi za protivnika (sa mojim), sd [], w [] (moje težine), oppW [],
+   *   fair (režim Fer: rang po manjoj od dve koristi),
    *   limit [bez, sa] za izabrani klizač, limits [[bez, sa] po stepenu do izabranog], strategy, sell [id], buy [id], TF }
    * progress(0..1). -> { list: [{ g, r, md, od, mf, of, s, ob, n, soft, ow }], stats }
    */
@@ -1194,7 +1194,22 @@ function tfEngine() {
     const wide = strat === 'cons' || strat === 'depth';
     const sizeStep = wide ? (pts ? T.SIZE_PEN_WIDE_PTS : T.SIZE_PEN_WIDE) : (pts ? T.SIZE_PEN_PTS : T.SIZE_PEN);
     const sizePen = (kG, kR) => sizeStep * (wide ? 3 * Math.max(0, Math.max(kG, kR) - 2) : Math.max(0, kG + kR - 2));
-    const myBase = pts ? null : expWins(myTot, inp.opps, cats, inp.myIdx, inp.sd, inp.w);
+    /** Korist strane (moja i protivnikova): poeni = razlika FPts; liga = očekivane pobede protiv ostalih timova (o: { opps, idx, w, tot, base });
+        bez lige = rezultat po kategorijama, a za iste rezultate veća razlika u kategorijama -> { g, by (po kategoriji, samo liga) } */
+    const gainSide = (tot, opps, idx, w) => ({ tot, opps, idx, w, base: !pts && opps.length ? expWins(tot, opps, cats, idx, inp.sd, w) : null });
+    function gainOf(o, after) {
+      if (pts) return { g: after[inp.fIdx] - o.tot[inp.fIdx] };
+      if (o.base) { const aw = expWins(after, o.opps, cats, o.idx, inp.sd, o.w); return { g: aw.total - o.base.total, by: aw.by }; }
+      const mr = sideResult(o.tot, after, cats, o.idx, T.TIE);
+      let g = 0, fine = 0;
+      for (const i of o.idx) {
+        g += mr.res[i] * (o.w ? o.w[i] : 1);
+        const c = cats[i], bv = catVal(o.tot, c), av = catVal(after, c);
+        if (bv != null && av != null) fine += Math.max(-2, Math.min(2, (av - bv) / inp.sd[i] * (c.low ? -1 : 1)));
+      }
+      return { g: g + 0.05 * fine / (o.idx.length || 1) };
+    }
+    const myG = gainSide(myTot, inp.opps, inp.myIdx, inp.w), thG = inp.fair ? gainSide(thTot, inp.thOpps || [], inp.oppIdx, inp.oppW) : null;
     const accA = { pts, cats, idx: inp.oppIdx, oppW: inp.oppW, sd: inp.sd, fIdx: inp.fIdx, T, card: (b, a) => cardResult(b, a, cats, inp.oppIdx, inp.sd, T) };
     const fa = inp.fa;
     // lige na poene (tuning-v2): slobodno mesto je konkretan realni slobodan igrač i računa se puta njegov udeo starta, u koristi i u fer granici
@@ -1287,22 +1302,8 @@ function tfEngine() {
       const ob = acc.ob, ow = acc.ow;
       if (!quiet) stats.cats++; if (!quiet) { const sh = `${kG}:${kR}`; stats.shapes[sh] = (stats.shapes[sh] || 0) + 1; } // dijagnostika: oblici koji prolaze fer granicu i filter kategorija
       // korist za moj tim
-      let gain;
-      if (pts) gain = myAfter[inp.fIdx] - myTot[inp.fIdx];
-      else if (inp.opps.length) {
-        const aw = expWins(myAfter, inp.opps, cats, inp.myIdx, inp.sd, inp.w);
-        gain = aw.total - myBase.total;
-        if (strat === 'cats' && focus.size) { let bad = false; for (const i of inp.myIdx) if (!focus.has(i) && aw.by[i] - myBase.by[i] < -T.KEEP_DROP) { bad = true; break; } if (bad) return R; }
-      } else {
-        const mr = sideResult(myTot, myAfter, cats, inp.myIdx, T.TIE);
-        gain = 0; let fine = 0;
-        for (const i of inp.myIdx) {
-          gain += mr.res[i] * (inp.w ? inp.w[i] : 1);
-          const c = cats[i], bv = catVal(myTot, c), av = catVal(myAfter, c);
-          if (bv != null && av != null) fine += Math.max(-2, Math.min(2, (av - bv) / inp.sd[i] * (c.low ? -1 : 1)));
-        }
-        gain += 0.05 * fine / (inp.myIdx.length || 1); // bez lige: rezultat po kategorijama, a za iste rezultate veća razlika u kategorijama
-      }
+      const { g: gain, by } = gainOf(myG, myAfter);
+      if (by && strat === 'cats' && focus.size) { let bad = false; for (const i of inp.myIdx) if (!focus.has(i) && by[i] - myG.base.by[i] < -T.KEEP_DROP) { bad = true; break; } if (bad) return R; }
       if (!(gain > minGain)) return R;
       if (strat === 'best' && gain < (pts ? T.GAIN.best.pts : T.GAIN.best.cat)) return R;
       // Najbolje za mene: rezultat na kartici (moj tim pre i posle, prag 0,15 SD) bar GAIN.best.card
@@ -1322,7 +1323,8 @@ function tfEngine() {
       }
       if (!quiet) stats.gain++;
       // povređeni: blage prednosti u rangu (pritisak na roster, plasman, slobodno IR mesto) iz funkcije prihvatanja
-      let s = gain - sizePen(kG, kR) + acc.bonus;
+      // osnova za rang: moja korist; u Fer manja od dve koristi (moja ili protivnikova)
+      let s = (thG ? Math.min(gain, gainOf(thG, thAfter).g) : gain) - sizePen(kG, kR) + acc.bonus;
       const sit = acc.sit;
       if (strat === 'sell') { const k = g.filter(i => sell.has(mine[i].id)).length; if (!k) return R; s += formBonus; }
       // Kupi jeftino: igrač u lošoj formi ili dobar igrač sa kratkom povredom koji ide na moj slobodan IR
@@ -1383,7 +1385,6 @@ function tfEngine() {
     // strana sa 4 igrača: samo kad korist pobedi najbolji trejd do 3 po strani za BIG_GAIN
     const bigBar = bestSmall + (pts ? T.BIG_GAIN_PTS : T.BIG_GAIN);
     const ord = found.filter(x => Math.max(x.g.length, x.r.length) <= 3 || x.gain >= bigBar - 1e-12).sort(cmpRank);
-    if (inp.fair) dTie(ord, pts ? T.FAIR_D_TIE_PTS : T.FAIR_D_TIE);
     sizeTie(ord, T.SIZE_TIE);
     // izuzeci od raznovrsnosti: U trejd i njegovi igrači koji prolaze filtere kad ih je malo
     const ffIds = inp.fltOn ? tC.filter(i => theirs[i].ff).map(i => theirs[i].id) : [];
@@ -1397,13 +1398,6 @@ function tfEngine() {
   }
   /** Jezgro trejda: igrači koji nešto vrede (ili su označeni za trejd); dodaci bez vrednosti ne prave novi predlog */
   const core = (idx, side) => idx.filter(i => side[i].v > 0 || side[i].mark === 'trade').map(i => side[i].id).sort().join(',');
-  /** Fer: trejd sa razlikom u vrednosti bližom nuli (|d|) ispred kad je razlika u oceni manja od tie (lista je već po rangu) */
-  function dTie(list, tie) {
-    if (!(tie > 0)) return list;
-    const ad = x => Math.abs(x.d ?? 0);
-    for (let i = 1; i < list.length; i++) for (let j = i; j > 0 && ad(list[j - 1]) > ad(list[j]) + 1e-9 && list[j - 1].s - list[j].s < tie; j--) { const t = list[j]; list[j] = list[j - 1]; list[j - 1] = t; }
-    return list;
-  }
   /** Manji trejd ispred većeg kad je razlika u oceni manja od tie (lista je već po rangu) */
   function sizeTie(list, tie) {
     for (let i = 1; i < list.length; i++) for (let j = i; j > 0 && list[j - 1].n > list[j].n && list[j - 1].s - list[j].s < tie; j--) { const t = list[j]; list[j] = list[j - 1]; list[j - 1] = t; }
@@ -1455,7 +1449,7 @@ function tfEngine() {
   }
   /** Svi timovi u ligi: spoji rezultate pretraga protiv svakog protivnika ([{ k, res }]) u jednu listu po rangu i složi strane
       (raznovrsnost mojih igrača važi za celu ligu, najviše T.ALL_OPP_PER_PAGE predloga istog protivnika na strani). Svaki predlog dobija x.ok. */
-  function mergeOpps(outs, T, fair = false, pts = false) {
+  function mergeOpps(outs, T) {
     const all = [], ex = new Set(), stats = {}; let hasTrade = false, base = null;
     for (const { k, res } of outs) {
       if (!res) continue;
@@ -1465,7 +1459,7 @@ function tfEngine() {
       hasTrade = hasTrade || !!res.hasTrade;
       for (const [s, v] of Object.entries(res.stats || {})) stats[s] = typeof v === 'number' ? (stats[s] || 0) + v : stats[s] || v;
     }
-    all.sort(cmpRank); if (fair) dTie(all, pts ? T.FAIR_D_TIE_PTS : T.FAIR_D_TIE); sizeTie(all, T.SIZE_TIE);
+    all.sort(cmpRank); sizeTie(all, T.SIZE_TIE);
     all.forEach((x, i) => { x.ri = i; delete x.pg; });
     const popt = { ...(base || { per: T.PER_PAGE, capG: T.DIV_MINE, capR: T.DIV_THEIRS, capRHi: T.DIV_THEIRS_HI, bigCap: T.BIG_PER_PAGE, keep: T.KEEP }), capOpp: T.ALL_OPP_PER_PAGE, exempt: [...ex] };
     const list = paginate(all, { ...popt, exempt: ex });
@@ -1481,7 +1475,7 @@ function tfEngine() {
   const capGetMore = (list, per = 8, cap = 2) => paginate(list, { per, capG: Infinity, capR: Infinity, moreCap: cap });
   /** Stranica rezultata (8 po 8, bez ponavljanja) */
   const pageItems = (list, page, per) => (list.length && list[0].pg != null ? list.filter(x => x.pg === page) : list.slice(page * per, page * per + per));
-  return { star, accept, cardResult, sizeTie, dTie, sideResult, catFilterOk, expWins, valueGap, weakest, combos, cmpRank, search, pageItems, normCdf, diversify, capGetMore, paginate, mergeOpps, regroup, lineupOf, lineupW };
+  return { star, accept, cardResult, sizeTie, sideResult, catFilterOk, expWins, valueGap, weakest, combos, cmpRank, search, pageItems, normCdf, diversify, capGetMore, paginate, mergeOpps, regroup, lineupOf, lineupW };
 }
 /** Tržišna vrednost po utakmici: z-score-ovi u bazenu (poolN igrača sa najvećim vlasništvom), težine W { GEN, PROD, MIN, OWN, RANK }.
     rows [{ id, gen (opšta vrednost), prod (PTS + REB + AST ili FPts), min, own (% vlasništva), rank (po vlasništvu) }]
@@ -10864,8 +10858,9 @@ function tfModel(ctx) {
   // ostali timovi (za korist mog tima): svi uneti timovi lige osim mog; bez lige direktno poređenje dve strane
   // tim = postava (N najboljih po stvarnoj vrednosti, bez IR-a), isto kao u motoru
   const teamVec = r => { const s = new Array(keys.length).fill(0); for (const { id, w } of B.lineupW((r?.players || []).filter(y => !y.ir).map(y => y.id))) { const v = vecOf(lineOf(state.byId.get(id))); v.forEach((a, i) => { s[i] += a * w; }); } return s; };
-  const opps = lg ? Object.values(lg.opps || {}).filter(r => r.players?.length).map(teamVec) : [];
+  const oppE = lg ? Object.entries(lg.opps || {}).filter(([, r]) => r.players?.length).map(([k, r]) => ({ k, v: teamVec(r) })) : [], opps = oppE.map(e => e.v);
   const myVec = lg ? teamVec(lg.roster) : teamVec({ players: ctx.my });
+  const thOpps = opps.length ? [myVec, ...oppE.filter(e => e.k !== ctx.oppKey).map(e => e.v)] : []; // ostali timovi iz ugla protivnika, uključujući moj
   const oppVec = teamVec({ players: ctx.opp });
   const cv = (v, c) => (c.pct ? (v[c.a] > 0 ? v[c.m] / v[c.a] : null) : v[c.k]);
   const sd = cats.map(c => { const xs = [myVec, ...opps].map(v => cv(v, c)).filter(v => v != null); const m = xs.reduce((a, b) => a + b, 0) / (xs.length || 1); const s = Math.sqrt(xs.reduce((a, b) => a + (b - m) ** 2, 0) / (xs.length || 1)); return s > 1e-9 ? s : c.pct ? 0.01 : Math.max(0.5, Math.abs(m) * 0.05); });
@@ -10903,7 +10898,7 @@ function tfModel(ctx) {
   const { mvRank, rvRank } = tfRankMaps(B);
   const sell = mine.filter(x => (rvRank.get(x.id) ?? 1e9) - (mvRank.get(x.id) ?? 1e9) >= TF.RANK_GAP).map(x => x.id);
   const buy = theirs.filter(x => (mvRank.get(x.id) ?? 1e9) - (rvRank.get(x.id) ?? 1e9) >= TF.RANK_GAP).map(x => x.id);
-  return { pts, keys, ki, cats, mine, theirs, fa, opps, sd, myIdx, oppIdx, oppW, oppRanks, oppPunt, sell, buy, lineOf, vecOf, marks, ctx, hasOppRanks: Object.keys(oppRanks).length > 0, myVec, oppVec, replVec, genRaw, dropBar, dropBarV, market, ownOf, myIrFree, thIrFree, sit, irEst: irS.est, irSlots: irS.n, injOfP: B.injOfP, pStart, lineupN: B.lineupN, share: B.share };
+  return { pts, keys, ki, cats, mine, theirs, fa, opps, thOpps, sd, myIdx, oppIdx, oppW, oppRanks, oppPunt, sell, buy, lineOf, vecOf, marks, ctx, hasOppRanks: Object.keys(oppRanks).length > 0, myVec, oppVec, replVec, genRaw, dropBar, dropBarV, market, ownOf, myIrFree, thIrFree, sit, irEst: irS.est, irSlots: irS.n, injOfP: B.injOfP, pStart, lineupN: B.lineupN, share: B.share };
 }
 /** Rang svih igrača po ceni na tržištu i po stvarnoj vrednosti (keš uz tfBase) */
 const rankMapCache = new WeakMap();
@@ -10927,7 +10922,7 @@ function tfInput(M, { ff = null } = {}) {
   return {
     pts: M.pts, n: M.keys.length, cats: M.cats, myIdx: M.myIdx, oppIdx: M.oppIdx, fIdx: M.ki.FPTS,
     mine: M.mine.map(strip), theirs, fltOn: !!ff, fa: M.fa.map(x => ({ id: x.id, v: x.v, rv: x.rv, vec: x.vec, pick: !!x.pick })), replVec: M.replVec,
-    opps: M.opps, sd: M.sd, w: focus.length ? M.cats.map((c, i) => (focus.includes(i) ? TF.FOCUS_W : 1)) : null, oppW: M.oppW,
+    opps: M.opps, thOpps: M.thOpps, sd: M.sd, w: focus.length ? M.cats.map((c, i) => (focus.includes(i) ? TF.FOCUS_W : 1)) : null, oppW: M.oppW,
     fair: S.slider === 'fair', band: TF.LIMITS[S.slider] || TF.LIMITS.fair, limits: [TF.LIMITS[S.slider] || TF.LIMITS.fair], strategy: S.strat, focus, sell: M.sell, buy: M.buy, TF, noDrop: tfNoDrop(M.ctx),
     myIrFree: M.myIrFree, thIrFree: M.thIrFree, sit: M.sit, lineupN: M.lineupN, share: M.share,
   };
@@ -10981,7 +10976,7 @@ function tfRunAll(ctx) {
   const jobs = ctx.allOpps.map(o => { const M = tfModel(tfOppCtx(ctx, o.k)); return { k: o.k, inp: tfInput(M, { ff: ff ? tfFltHits(M, fe) : null }) }; });
   S.busy = true; S.prog = 0; S.res = null; S.page = 0;
   const t0 = performance.now(), outs = [], n = jobs.length;
-  const finish = () => { S.allMs = outs.map(o => ({ k: o.k, ms: o.ms })); tfDone(ctx, tfEngineLocal().mergeOpps(outs, TF, state.tf.slider === 'fair', isPointsFmt()), sig, searchNo, performance.now() - t0); };
+  const finish = () => { S.allMs = outs.map(o => ({ k: o.k, ms: o.ms })); tfDone(ctx, tfEngineLocal().mergeOpps(outs, TF), sig, searchNo, performance.now() - t0); };
   const local = i => { // bez Workera: isto računanje na stranici, protivnik po protivnik
     if (!S.busy) return;
     if (i >= n) { finish(); return; }

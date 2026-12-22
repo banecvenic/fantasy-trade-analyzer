@@ -802,10 +802,37 @@ test('tip trejda: 1 za 1, 2 za 1 (dajem 2), 1 za 2, 2 za 2, 3+; ponovno slaganje
   assert.strictEqual(L[0].pg, 5); // original se ne menja
 });
 
-test('Fer: kod približno iste ocene (razlika do FAIR_D_TIE) ispred je trejd sa d bližim nuli', () => {
-  const L = [{ id: 'a', s: 1.00, d: 0.09 }, { id: 'b', s: 0.97, d: 0.01 }, { id: 'c', s: 0.96, d: -0.04 }, { id: 'd', s: 0.80, d: 0 }];
-  assert.deepStrictEqual(E.dTie(L.map(x => ({ ...x })), TF.FAIR_D_TIE).map(x => x.id), ['b', 'c', 'a', 'd']); // d je 0,16 ispod: ostaje iza
-  assert.deepStrictEqual(E.dTie(L.map(x => ({ ...x })), 0).map(x => x.id), ['a', 'b', 'c', 'd']); // bez praga ništa se ne menja
+test('Fer: osnova za rang je manja od dve koristi, protivnikova se računa kao moja; ostali režimi rangiraju po mojoj', () => {
+  const P = x => ({ ...x, rv: x.v, drop: true, vec: x.vec.map((a, i) => (i === 6 ? x.vec[0] + 1.2 * x.vec[1] + 1.5 * x.vec[2] - x.vec[3] : a)) }); // sa FPts
+  const mine = bigTeam(1, 9, 1).map(P), theirs = bigTeam(100, 9, 3).map(P);
+  const sum = xs => xs.reduce((o, x) => o.map((a, i) => a + x.vec[i]), KEYS.map(() => 0));
+  const other = [vec({ PTS: 130, REB: 34, AST: 20, TO: 13, FGM: 44, FGA: 92 }), vec({ PTS: 118, REB: 40, AST: 24, TO: 12, FGM: 41, FGA: 90 })];
+  const opps = [sum(theirs), ...other], thOpps = [sum(mine), ...other], oppW = [1.5, 1, 0.5, 1, 1], oppIdx = [0, 1, 2, 4];
+  const both = inp => { // korist obe strane, računata nezavisno od pretrage
+    const after = (own, oth, out, inc) => sum([...own.filter(x => !out.includes(x.id)), ...oth.filter(x => inc.includes(x.id))]);
+    const g = (tot, aft, o, idx, w) => (inp.pts ? aft[6] - tot[6] : E.expWins(aft, o, cats, idx, inp.sd, w).total - E.expWins(tot, o, cats, idx, inp.sd, w).total);
+    return x => [g(sum(mine), after(mine, theirs, [...x.g, ...x.md], x.r), opps, inp.myIdx, null), g(sum(theirs), after(theirs, mine, [...x.r, ...x.od], x.g), thOpps, oppIdx, oppW)];
+  };
+  const pen = (inp, x) => (inp.pts ? TF.SIZE_PEN_PTS : TF.SIZE_PEN) * Math.max(0, x.g.length + x.r.length - 2);
+  for (const pts of [false, true]) {
+    let lower = 0;
+    for (const fair of [true, false]) {
+      const inp = base({ pts, mine, theirs, opps, thOpps, oppW, oppIdx, fair, band: [-0.10, 0.20], TF: { ...TFL, CARD_SD: 99 } }), list = E.search(inp).list, G = both(inp); // kartica se ovde ne meri
+      assert.ok(list.length > 0);
+      for (const x of list) {
+        const [my, th] = G(x);
+        assert.ok(Math.abs(x.gain - my) < 1e-6);
+        assert.ok(Math.abs(x.s + pen(inp, x) - (fair ? Math.min(my, th) : my)) < 1e-6, `${pts} ${fair} ${x.g}→${x.r}`);
+        if (th < my - 1e-6) lower++;
+      }
+    }
+    assert.ok(lower > 0, 'ima trejdova u kojima protivnik dobija manje');
+  }
+  // bez lige: ista računica za obe strane (rezultat po kategorijama)
+  const nl = E.search(base({ mine, theirs, fair: true, band: [-0.10, 0.20] })).list, nl0 = E.search(base({ mine, theirs, fair: false, band: [-0.10, 0.20] })).list;
+  const s0 = new Map(nl0.map(x => [`${x.g}|${x.r}`, x.s]));
+  assert.ok(nl.length > 0 && nl.every(x => !s0.has(`${x.g}|${x.r}`) || x.s <= s0.get(`${x.g}|${x.r}`) + 1e-9));
+  assert.ok(nl.some(x => x.s < (s0.get(`${x.g}|${x.r}`) ?? -1e9) - 1e-6));
 });
 
 test('poeni: slobodno mesto = realni slobodan igrač × udeo starta (korist i fer granica); kategorije: ne računa se', () => {
