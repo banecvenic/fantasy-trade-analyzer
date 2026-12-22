@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Pravi javne stranice RosterSwing sajta kao obične HTML fajlove (sav tekst je u HTML-u, zbog pretrage).
+Pravi javne stranice RosterTweak sajta kao obične HTML fajlove (sav tekst je u HTML-u, zbog pretrage).
 
 Pokretanje (iz korena projekta):  python3 tools/build_pages.py
 Pravi: index.html, sr/index.html (početna), trade-analyzer/, sr/trade-analyzer/ (analiza trejda bez lige),
@@ -49,14 +49,14 @@ TOOLS = {
 # ---------------------------------------------------------------------------
 HOME = {
     'en': {
-        'title': 'RosterSwing | Fantasy Basketball Tools for Smarter Trades',
+        'title': 'RosterTweak | Fantasy Basketball Tools for Smarter Trades',
         'desc': 'Free fantasy basketball tools: analyze trades category by category, see how they change your roster, and find the players your team needs.',
         'h1': 'Fantasy basketball tools for smarter trades',
         'lead': 'Analyze trades category by category, see how they change your roster, and find the players your team needs.',
         'cta': 'Analyze a Trade',
         'cta2': 'Add your league',
         'og_image': 'assets/og-home-en.png',
-        'og_alt': 'RosterSwing Fantasy Basketball Tools',
+        'og_alt': 'RosterTweak Fantasy Basketball Tools',
         'preview_label': 'Example trade analysis',
         'pv': {'give': 'You give', 'get': 'You get', 'pg': 'Your guard', 'c': 'Their center', 'plus': 'Pluses', 'risk': 'Risks',
                'p1': 'Gain rebounds and blocks (+3.1 REB, +1.2 BLK).', 'p2': 'Better shooting: team FG% +.006.', 'r1': 'You give up assists (−3.4 AST).',
@@ -84,14 +84,14 @@ HOME = {
         'continue_btn': 'Continue: {name}',
     },
     'sr': {
-        'title': 'RosterSwing | Alati za fantasy košarku',
+        'title': 'RosterTweak | Alati za fantasy košarku',
         'desc': 'Besplatni alati za fantasy košarku: analiziraj trejdove po kategorijama, vidi kako menjaju tvoj roster i nađi igrače koji trebaju tvom timu.',
         'h1': 'Alati za fantasy košarku i pametnije trejdove',
         'lead': 'Analiziraj trejdove po kategorijama, vidi kako menjaju tvoj roster i nađi igrače koji trebaju tvom timu.',
         'cta': 'Analiziraj trejd',
         'cta2': 'Dodaj svoju ligu',
         'og_image': 'assets/og-home-sr.png',
-        'og_alt': 'RosterSwing alati za fantasy košarku',
+        'og_alt': 'RosterTweak alati za fantasy košarku',
         'preview_label': 'Primer analize trejda',
         'pv': {'give': 'Daješ', 'get': 'Dobijaš', 'pg': 'Tvoj bek', 'c': 'Njihov centar', 'plus': 'Plusevi', 'risk': 'Rizici',
                'p1': 'Dobijaš skokove i blokade (+3.1 REB, +1.2 BLK).', 'p2': 'Bolji šut: FG% tima +.006.', 'r1': 'Gubiš asistencije (−3.4 AST).',
@@ -122,13 +122,13 @@ HOME = {
 
 T = {
     'en': {
-        'title': 'Fantasy Basketball Trade Analyzer | RosterSwing',
+        'title': 'Fantasy Basketball Trade Analyzer | RosterTweak',
         'desc': 'Compare fantasy basketball trades category by category. See what each side gains and gives up, and how the deal would change your roster.',
         'h1': 'Fantasy Basketball Trade Analyzer',
         'lead': 'See what a trade does to your roster. Compare both sides and check which categories get stronger or weaker before you make the move.',
         'cta': 'Analyze a Trade',
         'og_image': 'assets/og-en.png',
-        'og_alt': 'RosterSwing Fantasy Basketball Trade Analyzer',
+        'og_alt': 'RosterTweak Fantasy Basketball Trade Analyzer',
         'locale': 'en_US',
         'lang_other': 'Srpski',
         'my_leagues': 'My leagues',
@@ -170,7 +170,7 @@ T = {
             ('What is 9-cat?',
              '9-cat is the most common category format in fantasy basketball: points, rebounds, assists, three pointers, steals, blocks, field goal percentage, free throw percentage and turnovers. In head to head leagues you win or lose each category every week. For turnovers, fewer is better.'),
             ('Is this fantasy basketball trade calculator free?',
-             'Yes. RosterSwing is free to use. There is nothing to buy and no sign-up.'),
+             'Yes. RosterTweak is free to use. There is nothing to buy and no sign-up.'),
             ('What does "low volume" mean?',
              'A percentage built on very few attempts, under 3 field goal or 1.5 free throw attempts per game on one side. It barely changes a team percentage, so when the trade does not change your saved roster, that category counts as a tie in the score. With your roster added, a category also counts as a tie when your team percentage changes by less than .001.'),
         ],
@@ -190,19 +190,19 @@ T = {
         'footer_fa': 'Free agent pickups',
         'footer_howto': 'How to import a league',
         'footer_contact': 'Contact',
-        'disclaimer': 'RosterSwing is not affiliated with ESPN, Yahoo or the NBA. Stats come from publicly available sources.',
+        'disclaimer': 'RosterTweak is not affiliated with ESPN, Yahoo or the NBA. Stats come from publicly available sources.',
         'skip': 'Skip to the trade analyzer',
         'pre': {'periods': ['Season', '7 days', '15 days', '30 days', 'Projection'], 'score': 'Add players to You give and You get to see the comparison.',
                 'give': ('You give', 'My team', 'Who do you give…'), 'get': ('You get', 'Opponent', 'Who do you get…'), 'empty': 'No players yet. Type a name above.'},
     },
     'sr': {
-        'title': 'Fantasy košarka: kalkulator za trejdove | RosterSwing',
+        'title': 'Fantasy košarka: kalkulator za trejdove | RosterTweak',
         'desc': 'Uporedi fantasy trejd po kategorijama. Vidi šta dobijaš, šta daješ i kako bi izgledao tvoj tim posle trejda.',
         'h1': 'Kalkulator za fantasy trejdove',
         'lead': 'Vidi šta trejd radi tvom rosteru. Uporedi obe strane i proveri koje kategorije jačaju, a koje slabe, pre nego što povučeš potez.',
         'cta': 'Analiziraj trejd',
         'og_image': 'assets/og-sr.png',
-        'og_alt': 'RosterSwing kalkulator za fantasy trejdove',
+        'og_alt': 'RosterTweak kalkulator za fantasy trejdove',
         'locale': 'sr_RS',
         'lang_other': 'English',
         'my_leagues': 'Moje lige',
@@ -242,7 +242,7 @@ T = {
             ('Šta je 9-cat?',
              '9-cat je najčešći format sa kategorijama u fantasy košarci: poeni, skokovi, asistencije, trojke, ukradene lopte, blokade, procenat šuta iz igre, procenat slobodnih bacanja i izgubljene lopte. U H2H ligama svake nedelje dobijaš ili gubiš svaku kategoriju. Kod izgubljenih lopti, manje je bolje.'),
             ('Da li je kalkulator za fantasy trejdove besplatan?',
-             'Jeste. RosterSwing je besplatan. Nema plaćanja i nema registracije.'),
+             'Jeste. RosterTweak je besplatan. Nema plaćanja i nema registracije.'),
             ('Šta znači „mali obim“?',
              'Procenat na vrlo malo šuteva, ispod 3 šuta iz igre ili 1.5 slobodnih bacanja po utakmici na jednoj strani. Takav procenat skoro ne menja procenat tima, pa se, kad trejd ne menja tvoj uneti roster, ta kategorija računa kao nerešena. Sa unetim rosterom, kategorija je nerešena i kad se procenat tima menja manje od .001.'),
         ],
@@ -262,7 +262,7 @@ T = {
         'footer_fa': 'Pojačanja sa FA',
         'footer_howto': 'Kako uvesti ligu',
         'footer_contact': 'Kontakt',
-        'disclaimer': 'RosterSwing nije povezan sa ESPN, Yahoo ni NBA. Statistika dolazi iz javno dostupnih izvora.',
+        'disclaimer': 'RosterTweak nije povezan sa ESPN, Yahoo ni NBA. Statistika dolazi iz javno dostupnih izvora.',
         'skip': 'Pređi na kalkulator',
         'pre': {'periods': ['Sezona', '7 dana', '15 dana', '30 dana', 'Projekcija'], 'score': 'Dodaj igrače u Daješ i Dobijaš da vidiš poređenje.',
                 'give': ('Daješ', 'Moj tim', 'Koga daješ…'), 'get': ('Dobijaš', 'Protivnik', 'Koga dobijaš…'), 'empty': 'Još nema igrača. Kucaj ime iznad.'},
@@ -271,12 +271,12 @@ T = {
 
 PRIVACY = {
     'en': {
-        'title': 'Privacy Policy | RosterSwing',
-        'desc': 'How RosterSwing handles your data: no accounts, no server, everything you enter stays in your browser.',
+        'title': 'Privacy Policy | RosterTweak',
+        'desc': 'How RosterTweak handles your data: no accounts, no server, everything you enter stays in your browser.',
         'h1': 'Privacy Policy',
         'upd': 'Last updated: December 22, 2026',
         'body': f'''
-<p>RosterSwing is a free set of fantasy basketball tools. It has no accounts, no sign-up and no server of its own that receives your data.</p>
+<p>RosterTweak is a free set of fantasy basketball tools. It has no accounts, no sign-up and no server of its own that receives your data.</p>
 <h2>What is stored and where</h2>
 <p>Everything you enter is saved <strong>only in your browser</strong> (localStorage and IndexedDB) on the device you use:</p>
 <ul>
@@ -296,7 +296,7 @@ PRIVACY = {
 <li><strong>Google Fonts</strong>: the Inter font,</li>
 <li><strong>GitHub Pages</strong>: hosts this website.</li>
 </ul>
-<p>RosterSwing does not use analytics, advertising or tracking cookies.</p>
+<p>RosterTweak does not use analytics, advertising or tracking cookies.</p>
 <h2>Importing leagues</h2>
 <p>We import only <strong>public</strong> leagues, from data that ESPN and Sleeper show to anyone. We never ask for your password, cookies (such as ESPN espn_s2 or SWID) or login tokens.</p>
 <p>From an imported league we keep only what the tools need: team names and abbreviations, rosters, scoring settings and standings. We do not keep the real names of league members or their account IDs.</p>
@@ -308,12 +308,12 @@ PRIVACY = {
 ''',
     },
     'sr': {
-        'title': 'Politika privatnosti | RosterSwing',
-        'desc': 'Kako RosterSwing postupa sa tvojim podacima: bez naloga, bez servera, sve što uneseš ostaje u tvom browseru.',
+        'title': 'Politika privatnosti | RosterTweak',
+        'desc': 'Kako RosterTweak postupa sa tvojim podacima: bez naloga, bez servera, sve što uneseš ostaje u tvom browseru.',
         'h1': 'Politika privatnosti',
         'upd': 'Poslednja izmena: 22. decembar 2026.',
         'body': f'''
-<p>RosterSwing je besplatan skup alata za fantasy košarku. Nema naloga, nema registracije i nema sopstveni server koji prima tvoje podatke.</p>
+<p>RosterTweak je besplatan skup alata za fantasy košarku. Nema naloga, nema registracije i nema sopstveni server koji prima tvoje podatke.</p>
 <h2>Šta se čuva i gde</h2>
 <p>Sve što uneseš čuva se <strong>samo u tvom browseru</strong> (localStorage i IndexedDB) na uređaju koji koristiš:</p>
 <ul>
@@ -333,7 +333,7 @@ PRIVACY = {
 <li><strong>Google Fonts</strong>: font Inter,</li>
 <li><strong>GitHub Pages</strong>: hostuje ovaj sajt.</li>
 </ul>
-<p>RosterSwing ne koristi analitiku, reklame ni kolačiće za praćenje.</p>
+<p>RosterTweak ne koristi analitiku, reklame ni kolačiće za praćenje.</p>
 <h2>Uvoz liga</h2>
 <p>Uvozimo samo <strong>javne</strong> lige, iz podataka koje ESPN i Sleeper prikazuju svima. Nikad ne tražimo lozinku, kolačiće (kao ESPN espn_s2 ili SWID) ni tokene za prijavu.</p>
 <p>Iz uvezene lige čuvamo samo ono što alatima treba: imena i skraćenice timova, rostere, bodovanje i tabelu. Ne čuvamo prava imena članova lige ni ID-jeve njihovih naloga.</p>
@@ -348,35 +348,35 @@ PRIVACY = {
 
 ABOUT = {
     'en': {
-        'title': 'About RosterSwing | Fantasy Basketball Tools',
-        'desc': 'RosterSwing makes free fantasy basketball tools. The first one is a trade analyzer for 9-category leagues.',
-        'h1': 'About RosterSwing',
+        'title': 'About RosterTweak | Fantasy Basketball Tools',
+        'desc': 'RosterTweak makes free fantasy basketball tools. The first one is a trade analyzer for 9-category leagues.',
+        'h1': 'About RosterTweak',
         'body': f'''
-<p>RosterSwing makes free fantasy basketball tools for people who play in category leagues and want to check a move with numbers before they make it.</p>
+<p>RosterTweak makes free fantasy basketball tools for people who play in category leagues and want to check a move with numbers before they make it.</p>
 <h2>What is available</h2>
 <ul>
 <li><strong>Trade analyzer</strong>: compare both sides of a trade category by category, with weighted FG% and FT%, minutes, trends, injuries and news.</li>
 <li><strong>Your leagues</strong>: save your leagues and rosters in the browser and see your team before and after a trade.</li>
 </ul>
 <h2>Data</h2>
-<p>Stats, projections and player news come from publicly available ESPN fantasy data. RosterSwing is not affiliated with ESPN, Yahoo or the NBA.</p>
+<p>Stats, projections and player news come from publicly available ESPN fantasy data. RosterTweak is not affiliated with ESPN, Yahoo or the NBA.</p>
 <h2>Contact</h2>
 <p>Ideas, bugs or questions: <a href="{CONTACT_URL}" rel="noopener">{CONTACT_URL.replace('https://', '')}</a>.</p>
 ''',
     },
     'sr': {
-        'title': 'O sajtu | RosterSwing',
-        'desc': 'RosterSwing pravi besplatne alate za fantasy košarku. Prvi je kalkulator za trejdove u ligama sa 9 kategorija.',
-        'h1': 'O sajtu RosterSwing',
+        'title': 'O sajtu | RosterTweak',
+        'desc': 'RosterTweak pravi besplatne alate za fantasy košarku. Prvi je kalkulator za trejdove u ligama sa 9 kategorija.',
+        'h1': 'O sajtu RosterTweak',
         'body': f'''
-<p>RosterSwing pravi besplatne alate za fantasy košarku, za one koji igraju lige sa kategorijama i žele da provere potez brojkama pre nego što ga povuku.</p>
+<p>RosterTweak pravi besplatne alate za fantasy košarku, za one koji igraju lige sa kategorijama i žele da provere potez brojkama pre nego što ga povuku.</p>
 <h2>Šta postoji</h2>
 <ul>
 <li><strong>Kalkulator za trejdove</strong>: poređenje obe strane trejda po kategorijama, sa ponderisanim FG% i FT%, minutažom, formom, povredama i vestima.</li>
 <li><strong>Tvoje lige</strong>: sačuvaj lige i rostere u browseru i vidi tim pre i posle trejda.</li>
 </ul>
 <h2>Podaci</h2>
-<p>Statistika, projekcije i vesti o igračima dolaze iz javno dostupnih ESPN fantasy podataka. RosterSwing nije povezan sa ESPN, Yahoo ni NBA.</p>
+<p>Statistika, projekcije i vesti o igračima dolaze iz javno dostupnih ESPN fantasy podataka. RosterTweak nije povezan sa ESPN, Yahoo ni NBA.</p>
 <h2>Kontakt</h2>
 <p>Ideje, greške ili pitanja: <a href="{CONTACT_URL}" rel="noopener">{CONTACT_URL.replace('https://', '')}</a>.</p>
 ''',
@@ -395,7 +395,7 @@ HOWTO_SHOTS = {
     'fantrax-public.png': ('Fantrax Misc settings with "Allow public to view league"', 'Fantrax Misc podešavanja sa "Allow public to view league"'),
     'sleeper-league-url.png': ('Sleeper league address with the league ID', 'Sleeper adresa lige sa ID-jem lige'),
     'paste-select-all.png': ('Team roster page with the whole page selected', 'Stranica rostera tima sa označenom celom stranicom'),
-    'rosterswing-paste.png': ('RosterSwing Paste roster window with recognized players', 'RosterSwing prozor Nalepi roster sa prepoznatim igračima'),
+    'rostertweak-paste.png': ('RosterTweak Paste roster window with recognized players', 'RosterTweak prozor Nalepi roster sa prepoznatim igračima'),
 }
 
 
@@ -410,16 +410,16 @@ def shot(name, lang, depth):
 
 
 LM_MSG = {
-    'en': "Hey, could you set our ESPN league to 'viewable to public'? It's under League > Settings > Basic on the website. It doesn't let anyone join, it just lets tools like RosterSwing read rosters so I can analyze trades.",
-    'sr': "Ćao, možeš li da podesiš našu ESPN ligu da bude 'viewable to public'? Nalazi se pod League > Settings > Basic na sajtu. To nikome ne dozvoljava da uđe u ligu, samo omogućava alatima kao što je RosterSwing da čitaju rostere, pa mogu da analiziram trejdove.",
+    'en': "Hey, could you set our ESPN league to 'viewable to public'? It's under League > Settings > Basic on the website. It doesn't let anyone join, it just lets tools like RosterTweak read rosters so I can analyze trades.",
+    'sr': "Ćao, možeš li da podesiš našu ESPN ligu da bude 'viewable to public'? Nalazi se pod League > Settings > Basic na sajtu. To nikome ne dozvoljava da uđe u ligu, samo omogućava alatima kao što je RosterTweak da čitaju rostere, pa mogu da analiziram trejdove.",
 }
 
 HOWTO = {
     'en': {
-        'title': 'How to Import Your Fantasy Basketball League | RosterSwing',
-        'desc': 'Import a public ESPN fantasy basketball league into RosterSwing, or paste rosters from Yahoo, CBS and other platforms. Step by step, no password needed.',
+        'title': 'How to Import Your Fantasy Basketball League | RosterTweak',
+        'desc': 'Import a public ESPN fantasy basketball league into RosterTweak, or paste rosters from Yahoo, CBS and other platforms. Step by step, no password needed.',
         'h1': 'How to import your fantasy basketball league',
-        'intro': 'RosterSwing reads public leagues only. We never ask for your password, login or cookies. Pick your platform below.',
+        'intro': 'RosterTweak reads public leagues only. We never ask for your password, login or cookies. Pick your platform below.',
         'toc': [('espn', 'ESPN'), ('yahoo', 'Yahoo'), ('fantrax', 'Fantrax'), ('sleeper', 'Sleeper'), ('paste', 'Paste roster (CBS, Yahoo, others)'), ('faq', 'FAQ')],
         'open_app': 'Add your league',
         'copy': 'Copy message', 'copied': 'Copied',
@@ -429,13 +429,13 @@ HOWTO = {
 <li>Open your league on <strong>fantasy.espn.com</strong> in a browser.</li>
 <li>Go to <strong>League</strong> &gt; <strong>Settings</strong> &gt; <strong>Basic</strong>.</li>
 <li>Find <strong>Make league viewable to public</strong> and set it to <strong>Yes</strong>, then save.</li>
-<li>In RosterSwing, click <strong>Add your league</strong> &gt; <strong>ESPN public league</strong> and paste the league ID or the league link.</li>
+<li>In RosterTweak, click <strong>Add your league</strong> &gt; <strong>ESPN public league</strong> and paste the league ID or the league link.</li>
 </ol>
 {shot:espn-settings-basic.png}
 {shot:espn-viewable-public.png}
 <p>A public league can be viewed, not joined. Nobody can join your league or change anything because of this setting, and the LM can switch it back at any time.</p>
 <h3 id="espn-id">Where to find the league ID</h3>
-<p>Open the league on the ESPN website and look at the address bar. The number after <code>leagueId=</code> is the league ID, for example <code>leagueId=123456</code>. You can also paste the whole link, RosterSwing finds the ID for you.</p>
+<p>Open the league on the ESPN website and look at the address bar. The number after <code>leagueId=</code> is the league ID, for example <code>leagueId=123456</code>. You can also paste the whole link, RosterTweak finds the ID for you.</p>
 {shot:espn-league-id.png}
 <div class="lm-box"><h3>Not the LM?</h3><p>Send this message to your League Manager:</p><blockquote id="lm-msg">{lm}</blockquote><button type="button" class="btn-copy" data-copy="lm-msg">{copy}</button></div>''',
         'yahoo': '''<h2 id="yahoo">Yahoo</h2>
@@ -444,33 +444,33 @@ HOWTO = {
         'fantrax': '''<h2 id="fantrax">Fantrax</h2>
 <p>Fantrax import is not available right now. Use <a href="#paste">Paste roster</a> instead: it takes about a minute per team.</p>''',
         'sleeper': '''<h2 id="sleeper">Sleeper</h2>
-<p>In RosterSwing choose <strong>Sleeper league</strong>. We import teams, rosters, standings and the points scoring. Sleeper leagues need no settings change. The league ID is the long number in the league address, for example <code class="wrap">sleeper.com/leagues/<strong>1180226123456789012</strong></code>, or you can enter your Sleeper username.</p>
+<p>In RosterTweak choose <strong>Sleeper league</strong>. We import teams, rosters, standings and the points scoring. Sleeper leagues need no settings change. The league ID is the long number in the league address, for example <code class="wrap">sleeper.com/leagues/<strong>1180226123456789012</strong></code>, or you can enter your Sleeper username.</p>
 {shot:sleeper-league-url.png}''',
         'paste': '''<h2 id="paste">Paste roster (CBS, Yahoo and other platforms)</h2>
 <p>Works with any platform that shows a roster page. You paste one team at a time.</p>
 <ol class="hsteps">
 <li>Open the roster page of one team on your platform (Yahoo, CBS, Fantrax or any other).</li>
 <li>Select the whole page with <strong>Ctrl+A</strong> (<strong>Cmd+A</strong> on a Mac) and copy it with <strong>Ctrl+C</strong> (<strong>Cmd+C</strong>).</li>
-<li>In RosterSwing, click <strong>Add your league</strong> &gt; <strong>Paste roster</strong>, paste the text and click <strong>Find players</strong>.</li>
+<li>In RosterTweak, click <strong>Add your league</strong> &gt; <strong>Paste roster</strong>, paste the text and click <strong>Find players</strong>.</li>
 <li>Check the players. Pick the right player where a name fits more than one, and type the names we could not read.</li>
 <li>Click <strong>Save and add another team</strong> to paste the next team.</li>
 </ol>
 {shot:paste-select-all.png}
-{shot:rosterswing-paste.png}
+{shot:rostertweak-paste.png}
 <p>Stats, positions and injury statuses in the pasted text are ignored. Only player names are used. Pasted leagues stay editable, and you can paste any team again when its roster changes.</p>''',
         'faq_h': 'FAQ',
         'faq': [
-            ('Is my data safe?', 'Yes. RosterSwing never asks for your password, login or cookies. We read only what a public league shows to everyone, and your leagues are saved in your own browser. We do not store real names of league members.'),
+            ('Is my data safe?', 'Yes. RosterTweak never asks for your password, login or cookies. We read only what a public league shows to everyone, and your leagues are saved in your own browser. We do not store real names of league members.'),
             ('Why only public leagues?', 'Reading a private league needs your login cookies. We do not want to ask for them or keep them, so for now we import public leagues only.'),
             ('Will private leagues be supported?', 'Private leagues are coming. Until then, the LM can make the league public, or you can use Paste roster.'),
             ('Can strangers join my league if it is public?', 'No. Public means viewable, not joinable. Nobody can join or change anything, and the LM can switch the setting back at any time.'),
         ],
     },
     'sr': {
-        'title': 'Kako da uvezeš fantasy basketball ligu | RosterSwing',
-        'desc': 'Uvezi javnu ESPN fantasy basketball ligu u RosterSwing, ili nalepi rostere sa Yahoo, CBS i drugih platformi. Korak po korak, bez lozinke.',
+        'title': 'Kako da uvezeš fantasy basketball ligu | RosterTweak',
+        'desc': 'Uvezi javnu ESPN fantasy basketball ligu u RosterTweak, ili nalepi rostere sa Yahoo, CBS i drugih platformi. Korak po korak, bez lozinke.',
         'h1': 'Kako da uvezeš svoju fantasy basketball ligu',
-        'intro': 'RosterSwing čita samo javne lige. Nikad ne tražimo lozinku, prijavu ni kolačiće. Izaberi svoju platformu ispod.',
+        'intro': 'RosterTweak čita samo javne lige. Nikad ne tražimo lozinku, prijavu ni kolačiće. Izaberi svoju platformu ispod.',
         'toc': [('espn', 'ESPN'), ('yahoo', 'Yahoo'), ('fantrax', 'Fantrax'), ('sleeper', 'Sleeper'), ('paste', 'Nalepi roster (CBS, Yahoo, ostali)'), ('faq', 'Česta pitanja')],
         'open_app': 'Dodaj svoju ligu',
         'copy': 'Kopiraj poruku', 'copied': 'Kopirano',
@@ -480,13 +480,13 @@ HOWTO = {
 <li>Otvori svoju ligu na <strong>fantasy.espn.com</strong> u browseru.</li>
 <li>Idi na <strong>League</strong> &gt; <strong>Settings</strong> &gt; <strong>Basic</strong>.</li>
 <li>Nađi <strong>Make league viewable to public</strong>, podesi na <strong>Yes</strong> i sačuvaj.</li>
-<li>U RosterSwingu klikni <strong>Dodaj ligu</strong> &gt; <strong>ESPN javna liga</strong> i nalepi ID lige ili link ka ligi.</li>
+<li>U RosterTweaku klikni <strong>Dodaj ligu</strong> &gt; <strong>ESPN javna liga</strong> i nalepi ID lige ili link ka ligi.</li>
 </ol>
 {shot:espn-settings-basic.png}
 {shot:espn-viewable-public.png}
 <p>Javnu ligu svako može da vidi, ali ne i da uđe u nju. Zbog ovog podešavanja niko ne može da se priključi ligi ni da bilo šta promeni, a LM može da ga vrati kad god hoće.</p>
 <h3 id="espn-id">Gde da nađem ID lige</h3>
-<p>Otvori ligu na ESPN sajtu i pogledaj adresu u browseru. Broj posle <code>leagueId=</code> je ID lige, na primer <code>leagueId=123456</code>. Možeš da nalepiš i ceo link, RosterSwing sam nalazi ID.</p>
+<p>Otvori ligu na ESPN sajtu i pogledaj adresu u browseru. Broj posle <code>leagueId=</code> je ID lige, na primer <code>leagueId=123456</code>. Možeš da nalepiš i ceo link, RosterTweak sam nalazi ID.</p>
 {shot:espn-league-id.png}
 <div class="lm-box"><h3>Nisi LM?</h3><p>Pošalji ovu poruku League Manageru:</p><blockquote id="lm-msg">{lm}</blockquote><button type="button" class="btn-copy" data-copy="lm-msg">{copy}</button></div>''',
         'yahoo': '''<h2 id="yahoo">Yahoo</h2>
@@ -495,23 +495,23 @@ HOWTO = {
         'fantrax': '''<h2 id="fantrax">Fantrax</h2>
 <p>Uvoz iz Fantraxa trenutno nije dostupan. Koristi <a href="#paste">Nalepi roster</a>: treba oko minut po timu.</p>''',
         'sleeper': '''<h2 id="sleeper">Sleeper</h2>
-<p>U RosterSwingu izaberi <strong>Sleeper liga</strong>. Uvozimo timove, rostere, tabelu i bodovanje na poene. Za Sleeper ligu ne treba menjati podešavanja. ID lige je dugačak broj u adresi lige, na primer <code class="wrap">sleeper.com/leagues/<strong>1180226123456789012</strong></code>, a možeš da uneseš i svoje Sleeper korisničko ime.</p>
+<p>U RosterTweaku izaberi <strong>Sleeper liga</strong>. Uvozimo timove, rostere, tabelu i bodovanje na poene. Za Sleeper ligu ne treba menjati podešavanja. ID lige je dugačak broj u adresi lige, na primer <code class="wrap">sleeper.com/leagues/<strong>1180226123456789012</strong></code>, a možeš da uneseš i svoje Sleeper korisničko ime.</p>
 {shot:sleeper-league-url.png}''',
         'paste': '''<h2 id="paste">Nalepi roster (CBS, Yahoo i druge platforme)</h2>
 <p>Radi sa svakom platformom koja ima stranicu rostera. Nalepljuješ jedan po jedan tim.</p>
 <ol class="hsteps">
 <li>Na svojoj platformi (Yahoo, CBS, Fantrax ili bilo kojoj drugoj) otvori stranicu rostera jednog tima.</li>
 <li>Označi celu stranicu sa <strong>Ctrl+A</strong> (na Macu <strong>Cmd+A</strong>) i kopiraj sa <strong>Ctrl+C</strong> (<strong>Cmd+C</strong>).</li>
-<li>U RosterSwingu klikni <strong>Dodaj ligu</strong> &gt; <strong>Nalepi roster</strong>, nalepi tekst i klikni <strong>Prepoznaj igrače</strong>.</li>
+<li>U RosterTweaku klikni <strong>Dodaj ligu</strong> &gt; <strong>Nalepi roster</strong>, nalepi tekst i klikni <strong>Prepoznaj igrače</strong>.</li>
 <li>Proveri igrače. Gde ime odgovara za više igrača, izaberi pravog, a imena koja nismo pročitali upiši sam.</li>
 <li>Klikni <strong>Sačuvaj i dodaj još jedan tim</strong> za sledeći tim.</li>
 </ol>
 {shot:paste-select-all.png}
-{shot:rosterswing-paste.png}
+{shot:rostertweak-paste.png}
 <p>Statistike, pozicije i statusi povreda u nalepljenom tekstu se ignorišu, koriste se samo imena igrača. Nalepljene lige ostaju izmenjive, a svaki tim možeš ponovo da nalepiš kad mu se roster promeni.</p>''',
         'faq_h': 'Česta pitanja',
         'faq': [
-            ('Da li su moji podaci bezbedni?', 'Jesu. RosterSwing nikad ne traži lozinku, prijavu ni kolačiće. Čitamo samo ono što javna liga pokazuje svima, a lige se čuvaju u tvom browseru. Ne čuvamo prava imena članova lige.'),
+            ('Da li su moji podaci bezbedni?', 'Jesu. RosterTweak nikad ne traži lozinku, prijavu ni kolačiće. Čitamo samo ono što javna liga pokazuje svima, a lige se čuvaju u tvom browseru. Ne čuvamo prava imena članova lige.'),
             ('Zašto samo javne lige?', 'Za čitanje privatne lige trebali bi nam kolačići tvoje prijave. Ne želimo da ih tražimo ni da ih čuvamo, pa za sada uvozimo samo javne lige.'),
             ('Da li će privatne lige biti podržane?', 'Privatne lige stižu. Do tada LM može da označi ligu kao javnu, ili možeš da koristiš Nalepi roster.'),
             ('Da li nepoznati ljudi mogu da uđu u ligu ako je javna?', 'Ne. Javna znači da se vidi, ne da se u nju ulazi. Niko ne može da se priključi ni da bilo šta promeni, a LM može da vrati podešavanje kad god hoće.'),
@@ -523,7 +523,7 @@ HOWTO = {
 # Javna stranica /free-agents/ (Pojačanja sa FA)
 FAPAGE = {
     'en': {
-        'title': 'Fantasy Basketball Free Agent Pickups | RosterSwing',
+        'title': 'Fantasy Basketball Free Agent Pickups | RosterTweak',
         'desc': 'Free agent pickups for your fantasy basketball team: we read your imported league, compare free agents with your weakest player and suggest who to add and who to drop.',
         'h1': 'Fantasy Basketball Free Agent Pickups',
         'lead': 'We read every roster in your imported league, find the free agents who help your team the most and show who you would drop for them. Suggestions follow your categories, your punts and the players you never want to drop.',
@@ -547,7 +547,7 @@ FAPAGE = {
                 ('Do you see waiver claims and transaction limits?', 'Where the platform shares it. ESPN gives the waiver list and the transaction limit, and Sleeper gives recent drops.')],
     },
     'sr': {
-        'title': 'Fantasy košarka: pojačanja sa waivera | RosterSwing',
+        'title': 'Fantasy košarka: pojačanja sa waivera | RosterTweak',
         'desc': 'Pojačanja sa waivera za tvoj fantasy košarkaški tim: čitamo tvoju uvezenu ligu, poredimo slobodne igrače sa tvojim najslabijim igračem i predlažemo koga da uzmeš i koga da otpustiš.',
         'h1': 'Fantasy košarka: pojačanja sa waivera',
         'lead': 'Čitamo sve rostere tvoje uvezene lige, nalazimo slobodne igrače koji najviše pomažu tvom timu i pokazujemo koga bi za njih otpustio. Predlozi prate kategorije tvoje lige, tvoj punt i igrače koje nikad ne bi otpustio.',
@@ -637,7 +637,7 @@ def head(lang, page, title, desc, depth, extra='', og=None):
 <link rel="canonical" href="{canon}">
 {alt}<meta name="theme-color" content="#131519">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="RosterSwing">
+<meta property="og:site_name" content="RosterTweak">
 <meta property="og:title" content="{escape(title)}">
 <meta property="og:description" content="{escape(desc)}">
 <meta property="og:url" content="{canon}">
@@ -717,7 +717,7 @@ def gnav_html(lang, root, page=None, app_page=False):
         langsel = f'<select data-publang aria-label="Jezik / Language">{opts}</select>'
     return f"""<header class="top gnav" data-root="{root}" data-lang="{lang}" data-app-page="{'1' if app_page else ''}">
   <div class="wrap gnav-row">
-    <a class="brand" href="{home}" data-href="home" aria-label="RosterSwing"><img class="brand-mark" src="{root}assets/favicon.svg" width="24" height="24" alt="RosterSwing"><img class="brand-word" src="{root}assets/wordmark.svg" width="96" height="16" alt=""></a>
+    <a class="brand" href="{home}" data-href="home" aria-label="RosterTweak"><img class="brand-mark" src="{root}assets/favicon.svg" width="24" height="24" alt="RosterTweak"><img class="brand-word" src="{root}assets/wordmark.svg" width="100" height="16" alt=""></a>
     <nav class="gnav-links" aria-label="{'Glavni meni' if lang == 'sr' else 'Main'}">
       <a class="gl gl-home" href="{home}" data-href="home" data-t="home">{n['home']}</a>
       <div class="dd-wrap"><button type="button" class="gl" data-gmenu="tools" aria-haspopup="menu" aria-expanded="false"><span data-t="tools">{n['tools']}</span>{NAV_ICON['caret']}</button>
@@ -778,7 +778,7 @@ def footer(lang, depth):
     return f'''<footer class="site-f">
   <div class="wrap">
     <div class="f-top">
-      <span class="f-brand"><img src="{r}assets/favicon.svg" width="24" height="24" alt="RosterSwing"> Fantasy Basketball Tools</span>
+      <span class="f-brand"><img src="{r}assets/favicon.svg" width="24" height="24" alt="RosterTweak"> Fantasy Basketball Tools</span>
       <nav class="f-links" aria-label="Footer">
         <a href="{r}{pre}about/">{t['footer_about']}</a>
         <a href="{r}{pre}trade-finder/">{FINDER[lang]['footer']}</a>
@@ -804,8 +804,8 @@ def jsonld_app(lang):
     return ld({
         '@context': 'https://schema.org',
         '@type': 'WebApplication',
-        'name': 'RosterSwing ' + ('Fantasy Basketball Trade Analyzer' if lang == 'en' else 'kalkulator za fantasy trejdove'),
-        'alternateName': 'RosterSwing',
+        'name': 'RosterTweak ' + ('Fantasy Basketball Trade Analyzer' if lang == 'en' else 'kalkulator za fantasy trejdove'),
+        'alternateName': 'RosterTweak',
         'url': SITE_URL + PAGES['analyzer'][lang],
         'description': t['desc'],
         'applicationCategory': 'SportsApplication',
@@ -1091,10 +1091,10 @@ def fa_public(lang):
 # ---------------------------------------------------------------------------
 FINDER = {
     'en': {
-        'title': 'Fantasy Basketball Trade Finder | RosterSwing',
+        'title': 'Fantasy Basketball Trade Finder | RosterTweak',
         'desc': 'Find fair fantasy basketball trades between two teams. Mark who you will not trade, pick a strategy and get trade ideas that help your team and still make sense for the other manager.',
         'h1': 'Fantasy Basketball Trade Finder',
-        'lead': 'Add your team and the team you want to trade with. RosterSwing checks every trade from 1 for 1 up to 4 for 4 and shows the ones that help you the most and are still fair enough for the other side to accept.',
+        'lead': 'Add your team and the team you want to trade with. RosterTweak checks every trade from 1 for 1 up to 4 for 4 and shows the ones that help you the most and are still fair enough for the other side to accept.',
         'footer': 'Trade finder',
         'tool_h': 'Trade finder',
         'leagues_h': 'Your leagues',
@@ -1118,10 +1118,10 @@ FINDER = {
         'save_note': 'Like a trade setup? Save it as a league and come back to it later.',
     },
     'sr': {
-        'title': 'Fantasy košarka: pronađi trejd | RosterSwing',
+        'title': 'Fantasy košarka: pronađi trejd | RosterTweak',
         'desc': 'Pronađi fer trejdove u fantasy košarci između dva tima. Označi koga ne daješ, izaberi strategiju i dobij predloge koji pomažu tvom timu, a imaju smisla i za drugog menadžera.',
         'h1': 'Fantasy košarka: pronađi trejd',
-        'lead': 'Dodaj svoj tim i tim sa kojim želiš trejd. RosterSwing proverava sve trejdove od 1 za 1 do 4 za 4 i pokazuje one koji ti najviše pomažu, a dovoljno su fer da ih druga strana prihvati.',
+        'lead': 'Dodaj svoj tim i tim sa kojim želiš trejd. RosterTweak proverava sve trejdove od 1 za 1 do 4 za 4 i pokazuje one koji ti najviše pomažu, a dovoljno su fer da ih druga strana prihvati.',
         'footer': 'Pronađi trejd',
         'tool_h': 'Pronađi trejd',
         'leagues_h': 'Tvoje lige',
@@ -1213,10 +1213,10 @@ def finder_public(lang):
 # ---------------------------------------------------------------------------
 TARGETS = {
     'en': {
-        'title': 'Fantasy Basketball Trade Targets | RosterSwing',
+        'title': 'Fantasy Basketball Trade Targets | RosterTweak',
         'desc': 'Find fantasy basketball trade targets: players on other teams in your league who fix your weak categories and are realistic to get, with a fair trade idea for each one.',
         'h1': 'Fantasy Basketball Trade Targets',
-        'lead': 'RosterSwing looks at every player on the other rosters in your league and shows the ones who help your team the most and are realistic to get. Open a target to see its report and a possible fair trade from your roster.',
+        'lead': 'RosterTweak looks at every player on the other rosters in your league and shows the ones who help your team the most and are realistic to get. Open a target to see its report and a possible fair trade from your roster.',
         'footer': 'Trade targets',
         'leagues_h': 'Your leagues',
         'manual_h': 'Or enter your team',
@@ -1227,7 +1227,7 @@ TARGETS = {
                'trade': 'Possible trade: Jalen Suggs for Jarrett Allen · 5:3', 'btn1': 'Suggest trades with this player', 'btn2': 'Trade'},
         'steps_h': 'How it works',
         'steps': [('Pick your league or enter your team', 'With an imported league we read every roster and the standings. Without a league, add your players and we look at all NBA players.'),
-                  ('Choose what you need', 'Let RosterSwing find your weak categories, or pick the categories yourself. Punted categories never count.'),
+                  ('Choose what you need', 'Let RosterTweak find your weak categories, or pick the categories yourself. Punted categories never count.'),
                   ('Open the trade', 'Tap a name to see the report with a possible fair trade, up to 2 for 2. Open it in the analyzer, ask for other trades with that player, or save him to your wishlist.')],
         'faq_h': 'Frequently asked questions',
         'faq': [('How do you choose targets?', 'Mostly by how much a player improves the categories you need for the rest of the season. Then we check whether his manager might trade him: does he have a surplus in those categories, does he need what you have, is he short on IR spots or near the bottom. Form, role, value versus price and playoff games add a little.'),
@@ -1236,10 +1236,10 @@ TARGETS = {
         'save_note': 'Save your team as a league to come back to it later and add the other teams.',
     },
     'sr': {
-        'title': 'Fantasy košarka: mete za trejd | RosterSwing',
+        'title': 'Fantasy košarka: mete za trejd | RosterTweak',
         'desc': 'Pronađi mete za trejd u fantasy košarci: igrače iz drugih timova u tvojoj ligi koji popravljaju tvoje slabe kategorije, a realno ih je dobiti, uz fer trejd za svakog.',
         'h1': 'Fantasy košarka: mete za trejd',
-        'lead': 'RosterSwing pregleda sve igrače na drugim rosterima u tvojoj ligi i pokazuje one koji najviše pomažu tvom timu, a realno ih je dobiti. Otvori metu za izveštaj i mogući fer trejd sa tvojim rosterom.',
+        'lead': 'RosterTweak pregleda sve igrače na drugim rosterima u tvojoj ligi i pokazuje one koji najviše pomažu tvom timu, a realno ih je dobiti. Otvori metu za izveštaj i mogući fer trejd sa tvojim rosterom.',
         'footer': 'Mete za trejd',
         'leagues_h': 'Tvoje lige',
         'manual_h': 'Ili unesi svoj tim',
@@ -1250,7 +1250,7 @@ TARGETS = {
                'trade': 'Mogući trejd: Jalen Suggs za Jarrett Allen · 5:3', 'btn1': 'Predloži trejd sa ovim igračem', 'btn2': 'Trejduj'},
         'steps_h': 'Kako radi',
         'steps': [('Izaberi ligu ili unesi svoj tim', 'Sa uvezenom ligom čitamo sve rostere i tabelu. Bez lige dodaj svoje igrače, a mi gledamo sve NBA igrače.'),
-                  ('Izaberi šta ti treba', 'Pusti RosterSwing da nađe tvoje slabe kategorije ili ih izaberi sam. Punt kategorije se nikad ne računaju.'),
+                  ('Izaberi šta ti treba', 'Pusti RosterTweak da nađe tvoje slabe kategorije ili ih izaberi sam. Punt kategorije se nikad ne računaju.'),
                   ('Otvori trejd', 'Klikni na ime za izveštaj sa mogućim fer trejdom, do 2 za 2. Otvori ga u analizi, traži druge trejdove sa tim igračem ili ga sačuvaj na listu želja.')],
         'faq_h': 'Česta pitanja',
         'faq': [('Kako biraš mete?', 'Najviše po tome koliko igrač popravlja kategorije koje ti trebaju do kraja sezone. Onda proveravamo da li bi ga vlasnik dao: ima li višak u tim kategorijama, treba li mu ono što ti imaš, ima li više povređenih nego IR mesta, da li je pri dnu tabele. Forma, uloga, vrednost u odnosu na cenu i utakmice u plejofu dodaju malo.'),

@@ -1770,7 +1770,7 @@ const projEstHTML = () => (projEstimate() ? `<span class="i est" data-tip="${esc
 /* ---------- Keš utakmica (IndexedDB, po igraču) i povlačenje sa ESPN-a ----------
    Ponovo se povlači najviše jednom dnevno ili posle nove utakmice igrača (po rasporedu). Zahtevi idu jedan po jedan
    sa pauzom od 300 ms; posle greške ili 429 ESPN se ne zove 10 minuta i koristi se keš (i zastareo). */
-const LOGS = { DB: 'rosterswing', STORE: 'gamelogs', PAUSE_MS: 300, BACKOFF_MS: 10 * 60e3, TEAMS_PER_CALL: 4, MAX_IDS: 40 };
+const LOGS = { DB: 'rostertweak', STORE: 'gamelogs', PAUSE_MS: 300, BACKOFF_MS: 10 * 60e3, TEAMS_PER_CALL: 4, MAX_IDS: 40 };
 const logNet = { calls: 0, bytes: 0, idb: 0, backoffUntil: 0 }; // brojač za proveru (window.logNet u konzoli)
 let logDb = null;
 function idbOpen() {
@@ -3035,7 +3035,7 @@ function applyStaticText() {
   const gear = document.querySelector('.gear');
   if (gear) { gear.title = t('Podešavanja i rezervna kopija'); gear.setAttribute('aria-label', t('Podešavanja')); }
   if (EMBED) return;
-  document.title = t('Moje lige') + ' | RosterSwing';
+  document.title = t('Moje lige') + ' | RosterTweak';
   window.RSNav?.setLang(LANG); // zajedničko zaglavlje prati jezik aplikacije
   const ft = document.querySelector('footer.appfoot');
   if (ft) ft.textContent = t('Podaci: javni {src} fantasy API (nezvaničan). Prosek po utakmici.', { src: DATA_SOURCE.name });
@@ -5140,7 +5140,7 @@ const DEBUG = /[?&]debug\b/.test(location.search);
 function debugSyncLog(lg, pend) {
   const teamOf = id => (lg.roster.players.some(x => x.id === id) ? `${lg.teamName || 'moj tim'} (moj tim)` : Object.values(lg.opps).find(o => o.players.some(x => x.id === id))?.name || 'nije ni u jednom timu');
   const nm = (h, id) => h.names?.[id] || state.byId.get(id)?.name || id;
-  console.groupCollapsed(`[RosterSwing debug] ${SOURCE_LABEL[lg.import.source]} · ${lg.name} · ${new Date().toLocaleString()}`);
+  console.groupCollapsed(`[RosterTweak debug] ${SOURCE_LABEL[lg.import.source]} · ${lg.name} · ${new Date().toLocaleString()}`);
   console.info(`Liga ${lg.import.extId}, timova: ${lg.import.teams.length}, trejdova koji čekaju: ${pend.length}`);
   for (const h of pend) {
     console.info(`${offerTitle(h)} · status: ${histStatus(h)} · prepoznat kao obrađen: ${h.confirmed ? 'da' : 'ne'}`);
@@ -11118,8 +11118,8 @@ function faRate(i, rating, el) {
 function rateExport() {
   const a = rateAll(); if (!a.items.length) return;
   const d = new Date(), pad = n => String(n).padStart(2, '0');
-  const blob = new Blob([JSON.stringify({ app: 'RosterSwing', kind: 'proposal-ratings', v: 1, exported: d.toISOString(), items: a.items }, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob), link = Object.assign(document.createElement('a'), { href: url, download: `rosterswing-ocene-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.json` });
+  const blob = new Blob([JSON.stringify({ app: 'RosterTweak', kind: 'proposal-ratings', v: 1, exported: d.toISOString(), items: a.items }, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob), link = Object.assign(document.createElement('a'), { href: url, download: `rostertweak-ocene-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.json` });
   document.body.appendChild(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 function rateWipe() {
@@ -12293,9 +12293,15 @@ function ltDelete() {
 }
 
 /* ---------- Rezervna kopija starih podataka pri prvom pokretanju nove verzije (ne briše se) ---------- */
-const PRE_NAV_BACKUP_KEY = 'fbaTrade.backup.beforeRosterSwing';
+const PRE_NAV_BACKUP_KEY = 'fbaTrade.backup.beforeNav', PRE_NAV_BACKUP_OLD = 'fbaTrade.backup.beforeRosterSwing';
 function backupBeforeNav() {
   try {
+    const old = localStorage.getItem(PRE_NAV_BACKUP_OLD);
+    if (old != null) { // stari naziv ključa: prepiši, proveri, pa tek onda obriši; ako prepisivanje ne uspe, stari ostaje do sledećeg otvaranja
+      if (localStorage.getItem(PRE_NAV_BACKUP_KEY) == null) localStorage.setItem(PRE_NAV_BACKUP_KEY, old);
+      if (localStorage.getItem(PRE_NAV_BACKUP_KEY) === old) localStorage.removeItem(PRE_NAV_BACKUP_OLD);
+      return;
+    }
     if (localStorage.getItem(PRE_NAV_BACKUP_KEY) != null) return;
     const data = {};
     for (let i = 0; i < localStorage.length; i++) {
@@ -12722,6 +12728,7 @@ if (!profile || profile.schema !== SCHEMA_VERSION) {
   migrateLegacy();
 }
 if (!EMBED) backupBeforeNav();
+try { indexedDB.deleteDatabase('rosterswing'); } catch {} // keš utakmica pod starim imenom sajta
 applyStaticText();
 if (EMBED?.mini) {
   /** Mini poređenje na početnoj: ista pretraga i isto računanje kao alat, bez prikaza alata */
