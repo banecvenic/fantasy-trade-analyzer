@@ -1,6 +1,7 @@
 # pravi tools/build_pages.py: prvo sve zabrani, pa dozvoli samo fajlove sajta
 /*
 !/index.html
+!/404.html
 !/robots.txt
 !/sitemap.xml
 !/assets

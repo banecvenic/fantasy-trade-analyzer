@@ -385,6 +385,27 @@ ABOUT = {
     },
 }
 
+NOTFOUND = {
+    'en': {
+        'title': 'Page not found | RosterTweak',
+        'desc': 'This page does not exist.',
+        'h1': 'Page not found',
+        'body': '''
+<p>This page does not exist. The address may be mistyped.</p>
+<p><a class="cta" href="./">Go to home</a></p>
+''',
+    },
+    'sr': {
+        'title': 'Stranica nije pronađena | RosterTweak',
+        'desc': 'Ova stranica ne postoji.',
+        'h1': 'Stranica nije pronađena',
+        'body': '''
+<p>Ova stranica ne postoji. Možda je adresa pogrešno ukucana.</p>
+<p><a class="cta" href="sr/">Idi na početnu</a></p>
+''',
+    },
+}
+
 
 # ---------------------------------------------------------------------------
 # VODIČ: kako uvesti ligu (/how-to-import/, /sr/how-to-import/)
@@ -828,16 +849,13 @@ def jsonld_faq(lang, key='faq'):
     })
 
 
-# Početna: stari linkovi lige -> /app/; stari i deljeni trejdovi bez lige -> /trade-analyzer/ sa istim trejdom;
-# povratnik sa ligom -> poslednja liga (osim /?home). Radi samo skripta u browseru, sadržaj ostaje u HTML-u.
+# Početna: stari linkovi lige -> /app/; stari i deljeni trejdovi bez lige -> /trade-analyzer/ sa istim trejdom.
+# Radi samo skripta u browseru, sadržaj ostaje u HTML-u.
 REDIRECT = """<script>
 (function(){var h=location.hash,app='{app}',ta='{ta}';
 if(/^#(home|league-)/.test(h)){location.replace(app+h);return;}
 if(/(^#|&)s=1(&|$)/.test(h)){location.replace(app+h);return;}
-if(/^#quick/.test(h)||/(^#|&)(t|per)=/.test(h)){location.replace(ta+'#'+h.slice(1).replace(/^quick&?/,''));return;}
-if(/[?&]home\\b/.test(location.search))return;
-try{var p=JSON.parse(localStorage.getItem('fbaTrade.profile.v2'));var l=p&&p.leagues&&(p.leagues.find(function(x){return x.id===p.lastLeagueId})||p.leagues[0]);
-if(l)location.replace(app+'#league-'+l.id+'/overview&lang={lang}');}catch(e){}})();
+if(/^#quick/.test(h)||/(^#|&)(t|per)=/.test(h))location.replace(ta+'#'+h.slice(1).replace(/^quick&?/,''));})();
 </script>
 """
 
@@ -908,14 +926,14 @@ def home(lang):
     r = rel(depth)
     app = f'{r}app/'
     ta = page_href('analyzer', lang, depth)
-    extra = REDIRECT.replace('{app}', app).replace('{ta}', ta).replace('{lang}', lang) + jsonld_faq(lang)
+    extra = REDIRECT.replace('{app}', app).replace('{ta}', ta) + jsonld_faq(lang)
     faq = ''.join(f'<details><summary><h3>{escape(q)}</h3></summary><div class="a"><p>{escape(a)}</p></div></details>' for q, a in t['faq'])
     mini_txt = json.dumps({k: h[k] for k in ('mini_give_ph', 'mini_get_ph', 'mini_loading', 'mini_error', 'mini_none', 'mini_hint', 'mini_remove', 'mini_stats', 'mini_open', 'mini_cat', 'mini_diff', 'mini_total', 'mini_win', 'mini_lose', 'mini_tie', 'mini_ties')}, ensure_ascii=False)
     add_league = f'{app}#home&amp;addleague=1&amp;lang={lang}'
     return head(lang, 'home', h['title'], h['desc'], depth, extra, og=h) + header(lang, 'home', depth) + f"""
 <div class="continue-bar" id="continue-bar" hidden><div class="wrap"><span>{escape(h['continue_bar'])}</span><a class="cta" id="continue-btn" href="{app}">…</a></div></div>
 <script>
-(function(){{if(!/[?&]home\\b/.test(location.search))return;try{{var p=JSON.parse(localStorage.getItem('fbaTrade.profile.v2'));var l=p&&p.leagues&&(p.leagues.find(function(x){{return x.id===p.lastLeagueId}})||p.leagues[0]);if(!l)return;
+(function(){{try{{var p=JSON.parse(localStorage.getItem('fbaTrade.profile.v2'));var l=p&&p.leagues&&(p.leagues.find(function(x){{return x.id===p.lastLeagueId}})||p.leagues[0]);if(!l)return;
 var b=document.getElementById('continue-btn');b.textContent={json.dumps(h['continue_btn'])}.replace('{{name}}',/^(Moja liga|My league)$/.test(l.name)?{json.dumps(h['my_league'])}:l.name);b.href='{app}#league-'+l.id+'/overview&lang={lang}';document.getElementById('continue-bar').hidden=false;}}catch(e){{}}}})();
 </script>
 <main class="wrap">
@@ -1342,6 +1360,8 @@ def main():
         write(PAGES['fa'][lang] + 'index.html', fa_public(lang))
         write(PAGES['finder'][lang] + 'index.html', finder_public(lang))
         write(PAGES['targets'][lang] + 'index.html', targets_public(lang))
+        # nepostojeća adresa može biti na bilo kojoj dubini, pa se linkovi računaju od korena sajta
+        write(PAGES['home'][lang] + '404.html', doc(lang, 'home', NOTFOUND[lang], 0).replace('<head>\n', '<head>\n<base href="/">\n', 1))
     # /app/ nije u mapi sajta i ima <meta name="robots" content="noindex"> (ne blokira se ovde, da bi pretraživač video noindex)
     write_app_header()
     write('robots.txt', f'User-agent: *\nAllow: /\n\nSitemap: {SITE_URL}sitemap.xml\n')
@@ -1353,7 +1373,7 @@ def main():
             urls.append(f'  <url>\n    <loc>{SITE_URL + paths[lang]}</loc>\n    <lastmod>{UPDATED}</lastmod>{alts}\n  </url>')
     write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' + '\n'.join(urls) + '\n</urlset>\n')
     # Cloudflare objavljuje samo ono što je ovde dozvoljeno; sve ostalo u projektu (plan, brand, docs, tools...) je zabranjeno
-    allowed = ['index.html', 'robots.txt', 'sitemap.xml', 'assets', 'app'] + sorted({x.split('/')[0] for paths in PAGES.values() for x in paths.values() if x})
+    allowed = ['index.html', '404.html', 'robots.txt', 'sitemap.xml', 'assets', 'app'] + sorted({x.split('/')[0] for paths in PAGES.values() for x in paths.values() if x})
     write('.assetsignore', '# pravi tools/build_pages.py: prvo sve zabrani, pa dozvoli samo fajlove sajta\n/*\n' + ''.join(f'!/{x}\n' for x in allowed) + '/assets/howto/README.txt\n.DS_Store\n')
 
 

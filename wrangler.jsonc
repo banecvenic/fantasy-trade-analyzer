@@ -2,7 +2,7 @@
 {
   "name": "rostertweak",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "." },
+  "assets": { "directory": ".", "not_found_handling": "404-page" },
   "routes": [
     { "pattern": "rostertweak.com", "custom_domain": true },
     { "pattern": "www.rostertweak.com", "custom_domain": true }

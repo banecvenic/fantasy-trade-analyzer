@@ -28,7 +28,6 @@
   const activeLeague = () => (location.hash.match(/^#league-([\w-]+)/) || [])[1] || history.state?.at?.scope || null; // otvoren trejd: adresa je link, ligu pamti browser
   // podrazumevani naziv lige prati jezik stranice
   const lgName = l => (['Moja liga', 'My league'].includes(l.name) ? T[lang].myLeague : l.name);
-  const returning = () => !!(profile()?.leagues?.length);
 
   /** Tekstovi i adrese po jeziku (u aplikaciji se jezik menja u mestu) */
   function apply() {
@@ -37,8 +36,7 @@
     H.querySelectorAll('[data-href]').forEach(el => {
       const k = el.dataset.href;
       if (!href[k]) return;
-      // povratnik: veza ka početnoj ne preusmerava u ligu
-      el.setAttribute('href', href[k]() + (k === 'home' && (inApp || returning()) ? '?home' : ''));
+      el.setAttribute('href', href[k]());
     });
   }
 
@@ -152,7 +150,7 @@
 
   // jezik: javne stranice idu na drugu adresu, aplikacija menja jezik u mestu (app.js)
   const ps = H.querySelector('[data-publang]');
-  if (ps) ps.addEventListener('change', () => { location.href = ps.selectedOptions[0].dataset.go + (/[?&]home\b/.test(location.search) ? '?home' : ''); });
+  if (ps) ps.addEventListener('change', () => { location.href = ps.selectedOptions[0].dataset.go; });
 
   window.RSNav = { setLang(l) { lang = l === 'sr' ? 'sr' : 'en'; apply(); }, refresh: fillLeagues, pickLeague };
   apply();
