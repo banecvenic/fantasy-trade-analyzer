@@ -296,7 +296,8 @@ PRIVACY = {
 <li><strong>Google Fonts</strong>: the Inter font,</li>
 <li><strong>Cloudflare</strong>: hosts this website.</li>
 </ul>
-<p>RosterTweak does not use analytics, advertising or tracking cookies.</p>
+<p>We count visits with <strong>Cloudflare Web Analytics</strong>, so we know how much the site is used. It shows us only totals: visits, pages opened, the site a visit came from, country, device, browser and page speed. It does not use cookies and does not track individual visitors.</p>
+<p>RosterTweak does not use advertising or tracking cookies.</p>
 <h2>Importing leagues</h2>
 <p>We import only <strong>public</strong> leagues, from data that ESPN and Sleeper show to anyone. We never ask for your password, cookies (such as ESPN espn_s2 or SWID) or login tokens.</p>
 <p>From an imported league we keep only what the tools need: team names and abbreviations, rosters, scoring settings and standings. We do not keep the real names of league members or their account IDs.</p>
@@ -333,7 +334,8 @@ PRIVACY = {
 <li><strong>Google Fonts</strong>: font Inter,</li>
 <li><strong>Cloudflare</strong>: hostuje ovaj sajt.</li>
 </ul>
-<p>RosterTweak ne koristi analitiku, reklame ni kolačiće za praćenje.</p>
+<p>Posete brojimo preko servisa <strong>Cloudflare Web Analytics</strong>, da znamo koliko se sajt koristi. On nam prikazuje samo zbirne brojeve: posete, otvorene stranice, sajt sa kog je neko došao, državu, uređaj, browser i brzinu stranice. Ne koristi kolačiće i ne prati pojedinačne posetioce.</p>
+<p>RosterTweak ne koristi reklame ni kolačiće za praćenje.</p>
 <h2>Uvoz liga</h2>
 <p>Uvozimo samo <strong>javne</strong> lige, iz podataka koje ESPN i Sleeper prikazuju svima. Nikad ne tražimo lozinku, kolačiće (kao ESPN espn_s2 ili SWID) ni tokene za prijavu.</p>
 <p>Iz uvezene lige čuvamo samo ono što alatima treba: imena i skraćenice timova, rostere, bodovanje i tabelu. Ne čuvamo prava imena članova lige ni ID-jeve njihovih naloga.</p>
