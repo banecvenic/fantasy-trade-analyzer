@@ -4,9 +4,9 @@ Pravi javne stranice RosterTweak sajta kao obične HTML fajlove (sav tekst je u 
 
 Pokretanje (iz korena projekta):  python3 tools/build_pages.py
 Pravi: index.html, sr/index.html (početna), trade-analyzer/, sr/trade-analyzer/ (analiza trejda bez lige),
-privacy/, sr/privacy/, about/, sr/about/, robots.txt, sitemap.xml
+privacy/, sr/privacy/, about/, sr/about/, robots.txt, sitemap.xml, .assetsignore (šta sme na Cloudflare)
 
-Prelazak na sopstveni domen: promeni samo SITE_URL ispod i ponovo pokreni skriptu.
+Promena domena: promeni SITE_URL ispod i domene u wrangler.jsonc, pa ponovo pokreni skriptu.
 Linkovi između stranica su relativni, pa sajt radi na bilo kojoj osnovnoj putanji.
 """
 import hashlib
@@ -18,9 +18,9 @@ from html import escape
 # ---------------------------------------------------------------------------
 # KONFIGURACIJA (jedino mesto)
 # ---------------------------------------------------------------------------
-SITE_URL = 'https://banecvenic.github.io/fantasy-trade-analyzer/'   # kanonska osnova, sa kosom crtom na kraju
-CONTACT_URL = 'https://github.com/banecvenic/fantasy-trade-analyzer/issues'
-UPDATED = '2026-11-17'
+SITE_URL = 'https://rostertweak.com/'   # kanonska osnova, sa kosom crtom na kraju
+CONTACT_EMAIL = 'hello@rostertweak.com'
+UPDATED = '2026-12-23'
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -274,7 +274,7 @@ PRIVACY = {
         'title': 'Privacy Policy | RosterTweak',
         'desc': 'How RosterTweak handles your data: no accounts, no server, everything you enter stays in your browser.',
         'h1': 'Privacy Policy',
-        'upd': 'Last updated: December 22, 2026',
+        'upd': 'Last updated: December 23, 2026',
         'body': f'''
 <p>RosterTweak is a free set of fantasy basketball tools. It has no accounts, no sign-up and no server of its own that receives your data.</p>
 <h2>What is stored and where</h2>
@@ -294,7 +294,7 @@ PRIVACY = {
 <li><strong>ESPN</strong> image server: player photos,</li>
 <li><strong>ESPN and Sleeper</strong> public league data, only when you import a league: teams, rosters, scoring and standings,</li>
 <li><strong>Google Fonts</strong>: the Inter font,</li>
-<li><strong>GitHub Pages</strong>: hosts this website.</li>
+<li><strong>Cloudflare</strong>: hosts this website.</li>
 </ul>
 <p>RosterTweak does not use analytics, advertising or tracking cookies.</p>
 <h2>Importing leagues</h2>
@@ -304,14 +304,14 @@ PRIVACY = {
 <p>A shared trade link contains only player IDs, the stats period, the scoring format and the language. Your rosters and history are not in the link.</p>
 <p>"Copy for AI analysis" puts the text on your clipboard. Nothing is sent anywhere unless you paste it yourself.</p>
 <h2>Contact</h2>
-<p>Questions about privacy: <a href="{CONTACT_URL}" rel="noopener">{CONTACT_URL.replace('https://', '')}</a>.</p>
+<p>Questions about privacy: <a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a>.</p>
 ''',
     },
     'sr': {
         'title': 'Politika privatnosti | RosterTweak',
         'desc': 'Kako RosterTweak postupa sa tvojim podacima: bez naloga, bez servera, sve što uneseš ostaje u tvom browseru.',
         'h1': 'Politika privatnosti',
-        'upd': 'Poslednja izmena: 22. decembar 2026.',
+        'upd': 'Poslednja izmena: 23. decembar 2026.',
         'body': f'''
 <p>RosterTweak je besplatan skup alata za fantasy košarku. Nema naloga, nema registracije i nema sopstveni server koji prima tvoje podatke.</p>
 <h2>Šta se čuva i gde</h2>
@@ -331,7 +331,7 @@ PRIVACY = {
 <li><strong>ESPN</strong> server za slike: fotografije igrača,</li>
 <li><strong>ESPN i Sleeper</strong> javni podaci lige, samo kad uvoziš ligu: timovi, rosteri, bodovanje i tabela,</li>
 <li><strong>Google Fonts</strong>: font Inter,</li>
-<li><strong>GitHub Pages</strong>: hostuje ovaj sajt.</li>
+<li><strong>Cloudflare</strong>: hostuje ovaj sajt.</li>
 </ul>
 <p>RosterTweak ne koristi analitiku, reklame ni kolačiće za praćenje.</p>
 <h2>Uvoz liga</h2>
@@ -341,7 +341,7 @@ PRIVACY = {
 <p>Deljeni link trejda sadrži samo ID igrača, period statistike, format bodovanja i jezik. Tvoji rosteri i istorija nisu u linku.</p>
 <p>„Kopiraj za AI analizu“ stavlja tekst u tvoj clipboard. Ništa se nikud ne šalje dok ga sam ne nalepiš.</p>
 <h2>Kontakt</h2>
-<p>Pitanja o privatnosti: <a href="{CONTACT_URL}" rel="noopener">{CONTACT_URL.replace('https://', '')}</a>.</p>
+<p>Pitanja o privatnosti: <a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a>.</p>
 ''',
     },
 }
@@ -361,7 +361,7 @@ ABOUT = {
 <h2>Data</h2>
 <p>Stats, projections and player news come from publicly available ESPN fantasy data. RosterTweak is not affiliated with ESPN, Yahoo or the NBA.</p>
 <h2>Contact</h2>
-<p>Ideas, bugs or questions: <a href="{CONTACT_URL}" rel="noopener">{CONTACT_URL.replace('https://', '')}</a>.</p>
+<p>Ideas, bugs or questions: <a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a>.</p>
 ''',
     },
     'sr': {
@@ -378,7 +378,7 @@ ABOUT = {
 <h2>Podaci</h2>
 <p>Statistika, projekcije i vesti o igračima dolaze iz javno dostupnih ESPN fantasy podataka. RosterTweak nije povezan sa ESPN, Yahoo ni NBA.</p>
 <h2>Kontakt</h2>
-<p>Ideje, greške ili pitanja: <a href="{CONTACT_URL}" rel="noopener">{CONTACT_URL.replace('https://', '')}</a>.</p>
+<p>Ideje, greške ili pitanja: <a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a>.</p>
 ''',
     },
 }
@@ -786,7 +786,7 @@ def footer(lang, depth):
         <a href="{r}{pre}free-agents/">{t['footer_fa']}</a>
         <a href="{r}{pre}how-to-import/">{t['footer_howto']}</a>
         <a href="{r}{pre}privacy/">{t['footer_privacy']}</a>
-        <a href="{CONTACT_URL}" rel="noopener">{t['footer_contact']}</a>
+        <a href="mailto:{CONTACT_EMAIL}">{t['footer_contact']}</a>
       </nav>
     </div>
     <p class="f-note">{escape(t['disclaimer'])}</p>
@@ -1350,6 +1350,9 @@ def main():
             alts += f'\n    <xhtml:link rel="alternate" hreflang="x-default" href="{SITE_URL + paths["en"]}"/>'
             urls.append(f'  <url>\n    <loc>{SITE_URL + paths[lang]}</loc>\n    <lastmod>{UPDATED}</lastmod>{alts}\n  </url>')
     write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' + '\n'.join(urls) + '\n</urlset>\n')
+    # Cloudflare objavljuje samo ono što je ovde dozvoljeno; sve ostalo u projektu (plan, brand, docs, tools...) je zabranjeno
+    allowed = ['index.html', 'robots.txt', 'sitemap.xml', 'assets', 'app'] + sorted({x.split('/')[0] for paths in PAGES.values() for x in paths.values() if x})
+    write('.assetsignore', '# pravi tools/build_pages.py: prvo sve zabrani, pa dozvoli samo fajlove sajta\n/*\n' + ''.join(f'!/{x}\n' for x in allowed) + '/assets/howto/README.txt\n.DS_Store\n')
 
 
 if __name__ == '__main__':

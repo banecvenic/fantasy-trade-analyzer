@@ -1,0 +1,17 @@
+# pravi tools/build_pages.py: prvo sve zabrani, pa dozvoli samo fajlove sajta
+/*
+!/index.html
+!/robots.txt
+!/sitemap.xml
+!/assets
+!/app
+!/about
+!/free-agents
+!/how-to-import
+!/privacy
+!/sr
+!/trade-analyzer
+!/trade-finder
+!/trade-targets
+/assets/howto/README.txt
+.DS_Store
