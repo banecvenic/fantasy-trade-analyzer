@@ -2378,6 +2378,9 @@ const EN = {
   "Kad pošalješ ovu ponudu na {p}, klikni „Ponuda je poslata”. Rosteri se ne menjaju ručno, povlače se sa {p}.": "Once you send this offer on {p}, click “Offer sent”. Rosters are not edited by hand, they are pulled from {p}.",
   "Ponuda je u Istoriji trejdova. Kad protivnik odgovori, klikni Prihvaćeno ili Odbijeno.": "The offer is in Trade history. When your opponent answers, click Accepted or Rejected.",
   "Ponuda je u Istoriji kao odbijena.": "The offer is in History as rejected.",
+  "Trejd je u Istoriji kao vetovan. Više ne čekamo da bude obrađen.": "The trade is in History as vetoed. We no longer wait for it to be processed.",
+  "Vetovan?": "Vetoed?",
+  "liga vetovala": "vetoed by the league",
   "Ponuda prihvaćena?": "Offer accepted?",
   "Trejd ide u Istoriju kao prihvaćen. Sledećih {n} minuta rosteri prikazuju timove posle trejda, da vidiš kako sada izgledaju i kako stojiš po kategorijama.": "The trade goes to History as accepted. For the next {n} minutes the rosters show both teams after the trade, so you can see how they look now and where you stand by category.",
   "Posle toga rosteri se vraćaju na stanje sa {p}, dok {p} ne obradi trejd. Tada promena postaje trajna. Dok je aplikacija otvorena, proveravamo {p} na svakih {n} minuta.": "After that the rosters go back to what {p} shows until {p} processes the trade. Then the change becomes permanent. While the app is open, we check {p} every {n} minutes.",
@@ -8498,7 +8501,7 @@ function openTrade(id) {
   saveState();
 }
 
-/* ---------- Ponude u uvezenim ligama: poslata → prihvaćena / odbijena ---------- */
+/* ---------- Ponude u uvezenim ligama: poslata → prihvaćena / odbijena; prihvaćena → obrađena / vetovana ---------- */
 const histStatus = h => h.status || (h.done ? 'done' : 'idea');
 const sameIds = (a = [], b = []) => a.length === b.length && a.every(x => b.includes(x));
 const offerTitle = h => `${(h.teams[GIVE]?.ids || []).map(id => h.names?.[id] || state.byId.get(id)?.name || id).join(', ')} ⇄ ${(h.teams[GET]?.ids || []).map(id => h.names?.[id] || state.byId.get(id)?.name || id).join(', ')}`;
@@ -8551,13 +8554,16 @@ function closeOfferTabs(id) {
   scopeTabs().tabs.filter(x => x.histId === id).forEach(x => removeTab(x.id));
   saveState();
 }
+/** Poslata ponuda postaje odbijena, a već prihvaćen trejd vetovan (više se ne čeka da ga platforma obradi) */
 function offerReject(id) {
-  const h = state.history.find(x => x.id === id);
+  const lg = currentLeague(), h = state.history.find(x => x.id === id);
   if (!h) return;
-  h.status = 'rejected'; h.answered = nowISO();
+  const veto = histStatus(h) === 'accepted';
+  h.status = veto ? 'vetoed' : 'rejected'; h.answered = nowISO();
   saveHistory();
+  if (lg?.import?.temp?.histId === id) endTempSwap(lg, { sync: false });
   closeOfferTabs(id);
-  state.notice = 'Ponuda je u Istoriji kao odbijena.';
+  state.notice = veto ? 'Trejd je u Istoriji kao vetovan. Više ne čekamo da bude obrađen.' : 'Ponuda je u Istoriji kao odbijena.';
   state.noticeLink = null;
   render();
 }
@@ -8998,6 +9004,7 @@ function histTagHTML(h, withOpp = true) {
     const eta = h.confirmed ? null : processEta(lg, h);
     return `<span class="done-tag">${t('prihvaćen')}${w}</span>${h.confirmed ? '' : eta ? ` · <span class="sent-tag" title="${esc(processTip())}">${esc(processTxt(lg, eta))} (${t('procena')})</span>` : ` · <span class="sent-tag">${t('čeka {p}', { p: P })}</span>`}`;
   }
+  if (st === 'vetoed') return `<span class="done-tag">${t('prihvaćen')}${w}</span> · <span class="rej-tag">${t('liga vetovala')}</span>`;
   if (st === 'rejected') return `<span class="rej-tag">${t('odbijen')}${w}</span>`;
   if (st === 'done') return `<span class="done-tag">${withOpp && h.opp ? t('obavljen sa {n}', { n: esc(h.opp) }) : t('obavljen')}</span>`;
   return `<span class="idea-tag">${t('ideja')}</span>`;
@@ -9010,8 +9017,9 @@ function renderHistory() {
     // imena su dugmad za profil, pa red nije jedno dugme (dugme u dugmetu browser razbija); klik van imena otvara trejd
     const sides = h.teams.map((tm, i) => `<div class="hs ${i === GIVE ? 'give' : i === GET ? 'get' : ''}"><span class="hs-l">${esc(sideName(tm, i))}</span><span class="hs-p">${tm.ids.map(id => (state.byId.has(id) ? pmLink(id, state.byId.get(id).name) : esc(h.names?.[id] || id))).join(', ') || '–'}</span></div>`).join('<span class="hs-arrow" aria-hidden="true">⇄</span>');
     const per = PERIODS.find(x => x.key === h.period)?.label || h.period;
-    const answer = synced && histStatus(h) === 'sent'
-      ? `<span class="hist-answer"><button type="button" class="btn ok small" data-action="offer-accept" data-id="${h.id}">✔ ${t('Prihvaćeno')}</button><button type="button" class="btn danger small" data-action="offer-reject" data-id="${h.id}">✕ ${t('Odbijeno')}</button></span>` : '';
+    const sent = histStatus(h) === 'sent', waiting = histStatus(h) === 'accepted' && !h.confirmed;
+    const answer = synced && (sent || waiting)
+      ? `<span class="hist-answer">${sent ? `<button type="button" class="btn ok small" data-action="offer-accept" data-id="${h.id}">✔ ${t('Prihvaćeno')}</button>` : ''}<button type="button" class="btn ${sent ? 'danger' : 'sec'} small" data-action="offer-reject" data-id="${h.id}">✕ ${t(sent ? 'Odbijeno' : 'Vetovan?')}</button></span>` : '';
     return `<li class="${state.histView === h.id ? 'active' : ''}">
       <div class="hist-open" data-action="hist-open" data-id="${h.id}" title="${esc(t('Otvori u analizi trejda'))}">
         <button type="button" class="hist-date" data-action="hist-open" data-id="${h.id}">${fmtDate(h.date)} · ${per} · ${tag(h)}</button><div class="hist-sides">${sides}</div></div>
