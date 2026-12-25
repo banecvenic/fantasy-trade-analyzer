@@ -8629,11 +8629,17 @@ function endTempSwap(lg, { sync = true } = {}) {
   saveProfile();
   if (sync) syncLeague(lg, { auto: true }); else render();
 }
-/** Posle povlačenja lige: ponuda koju je platforma obradila (igrači su promenili tim) postaje trajno prihvaćena */
+/** Da li je platforma obradila trejd: igrači su promenili tim. Kod prihvaćenog trejda ne smeta ako je neko od dobijenih posle otpušten (nije ni kod mene ni kod protivnika). */
+function offerProcessed(lg, h) {
+  const has = (rs, id) => rs.some(r => r.players.some(x => x.id === id));
+  const mine = [lg.roster], theirs = lg.opps[h.oppKey] ? [lg.opps[h.oppKey]] : Object.values(lg.opps);
+  const give = h.teams[GIVE].ids, get = h.teams[GET].ids, dropped = id => histStatus(h) === 'accepted' && !has(theirs, id);
+  return get.length > 0 && give.every(id => !has(mine, id)) && get.every(id => has(mine, id) || dropped(id))
+    && (get.some(id => has(mine, id)) || give.some(id => has(theirs, id)));
+}
+/** Posle povlačenja lige: ponuda koju je platforma obradila postaje obavljen trejd */
 function checkOffers(lg) {
-  const mine = new Set(lg.roster.players.map(x => x.id));
-  const done = (lg.history || []).filter(h => ['sent', 'accepted'].includes(histStatus(h)) && !h.confirmed
-    && h.teams[GET].ids.length && h.teams[GET].ids.every(id => mine.has(id)) && h.teams[GIVE].ids.every(id => !mine.has(id)));
+  const done = (lg.history || []).filter(h => ['sent', 'accepted'].includes(histStatus(h)) && !h.confirmed && offerProcessed(lg, h));
   if (!done.length) return;
   done.forEach(h => { h.status = 'accepted'; h.answered = h.answered || nowISO(); h.confirmed = nowISO(); });
   if (lg.import.temp && done.some(h => h.id === lg.import.temp.histId)) delete lg.import.temp;
@@ -9000,13 +9006,13 @@ function histTagHTML(h, withOpp = true) {
   const lg = currentLeague(), P = isSynced(lg) ? SOURCE_LABEL[lg.import.source] : '';
   const st = histStatus(h), w = withOpp && h.opp ? ` ${t('sa {n}', { n: esc(h.opp) })}` : '';
   if (st === 'sent') return `<span class="sent-tag">${t('ponuda poslata')}${w}</span>`;
-  if (st === 'accepted') {
-    const eta = h.confirmed ? null : processEta(lg, h);
-    return `<span class="done-tag">${t('prihvaćen')}${w}</span>${h.confirmed ? '' : eta ? ` · <span class="sent-tag" title="${esc(processTip())}">${esc(processTxt(lg, eta))} (${t('procena')})</span>` : ` · <span class="sent-tag">${t('čeka {p}', { p: P })}</span>`}`;
+  if (st === 'accepted' && !h.confirmed) {
+    const eta = processEta(lg, h);
+    return `<span class="done-tag">${t('prihvaćen')}${w}</span>${eta ? ` · <span class="sent-tag" title="${esc(processTip())}">${esc(processTxt(lg, eta))} (${t('procena')})</span>` : ` · <span class="sent-tag">${t('čeka {p}', { p: P })}</span>`}`;
   }
   if (st === 'vetoed') return `<span class="done-tag">${t('prihvaćen')}${w}</span> · <span class="rej-tag">${t('liga vetovala')}</span>`;
   if (st === 'rejected') return `<span class="rej-tag">${t('odbijen')}${w}</span>`;
-  if (st === 'done') return `<span class="done-tag">${withOpp && h.opp ? t('obavljen sa {n}', { n: esc(h.opp) }) : t('obavljen')}</span>`;
+  if (st === 'done' || h.confirmed) return `<span class="done-tag">${withOpp && h.opp ? t('obavljen sa {n}', { n: esc(h.opp) }) : t('obavljen')}</span>`;
   return `<span class="idea-tag">${t('ideja')}</span>`;
 }
 function renderHistory() {
